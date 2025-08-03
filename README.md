@@ -1,36 +1,28 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SelectFolio: AI-Powered Wedding Photo Curation (Landing Page)
 
-## Getting Started
+## 1. 프로젝트 비전 (The 'Why')
 
-First, run the development server:
+**"결혼의 마지막 추억을 숙제가 아닌, 설렘으로"**
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+결혼이라는 행복한 여정의 끝에서, 수천 장의 웨딩 사진은 신혼부부에게 '선택'이라는 즐거움 대신 '정리'라는 무거운 숙제가 되곤 합니다. 이 과정은 길게는 몇 년씩 지연되며 추억의 빛을 바래게 하고, 사진 스튜디오에게는 고객과의 불필요한 커뮤니케이션 비용과 작업 지연을 유발합니다.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+**SelectFolio**는 이 고질적인 문제를 AI 기술로 해결합니다. 우리는 지루하고 어려운 사진 셀렉 과정을 **AI가 돕는 즐거운 추억 여행**으로 전환하여, 신혼부부에게는 완성된 앨범의 기쁨을 더 빨리 안겨주고, 스튜디오에게는 창의적인 작업에만 집중할 수 있는 환경을 제공하고자 합니다.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 2. 랜딩페이지의 목표 (The 'What')
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+이 랜딩페이지는 실제 제품이 아닙니다. 이것은 우리의 가설을 검증하기 위한 **가장 중요한 첫 번째 실험**입니다.
 
-## Learn More
+- **핵심 가설:** "신혼부부와 사진 스튜디오는 현재의 사진 셀렉 과정에 불편함을 느끼며, AI를 활용한 솔루션에 기꺼이 시간(이메일 등록)과 돈(사전 구매 의사)을 지불할 의사가 있다."
+- **주요 목표 (Primary Goal):** 잠재 고객의 이메일 주소를 수집하여 **대기자 명단(Waitlist)**을 확보하는 것.
+- **보조 목표 (Secondary Goal):**
+  - B2C(신혼부부)와 B2B(사진 스튜디오) 중 어느 타겟 그룹이 더 높은 전환율을 보이는지 데이터를 통해 파악한다.
+  - 스크롤 기반의 인터랙티브 경험을 통해 서비스의 핵심 가치(문제 해결 능력)를 방문자에게 직관적으로 '체험'시킨다.
 
-To learn more about Next.js, take a look at the following resources:
+## 3. 타겟 고객 (The 'Who')
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+우리는 두 개의 명확한 고객 페르소나를 가지고 있습니다.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1.  **B2C - 예비/신혼부부:**
+    - **Pain Point:** 선택 장애, 시간 부족, 배우자와의 의견 조율 어려움.
+2.  **B2B - 웨딩 사진 스튜디오/포토그래퍼:**
+    - **Pain Point:** 고객의 셀렉 지연으로 인한 전체 작업 일정 딜레이, 반복적인 커뮤니케이션 비용, 파일 관리의 번거로움.

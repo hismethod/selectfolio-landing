@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__magicui__getBackgrounds",
+      "mcp__magicui__getButtons",
+      "Bash(git add:*)"
+    ],
+    "deny": []
+  }
+}
