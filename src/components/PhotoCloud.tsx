@@ -3,6 +3,7 @@
 import { motion, MotionValue, useTransform } from "framer-motion";
 import Image from "next/image";
 import { useMemo, useEffect, useState } from "react";
+import { PHOTO_COUNTS, ANIMATION_TIMINGS, ANIMATION_PHYSICS, DIMENSIONS } from "@/constants/animation";
 
 interface PhotoCloudProps {
   photoUrls: string[];
@@ -16,14 +17,8 @@ interface PhotoItemProps {
   totalPhotos: number;
 }
 
-// 더 많은 사진들로 막막함 강조
-const PHOTO_COUNTS = {
-  desktop: 150,  // 60 -> 150
-  mobile: 80     // 30 -> 80  
-};
-
 function PhotoItem({ src, index, scrollProgress, totalPhotos }: PhotoItemProps) {
-  // 각 사진마다 고유한 랜덤 값 생성 - 더 혼란스럽게
+  // 각 사진마다 고유한 랜덤 값 생성
   const randomValues = useMemo(() => {
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
     // Cascade 효과를 위한 delay 계산 - 인덱스 기반으로 순차적 등장
@@ -31,13 +26,13 @@ function PhotoItem({ src, index, scrollProgress, totalPhotos }: PhotoItemProps) 
     const randomDelay = Math.random() * 0.05; // 약간의 랜덤성 추가
     
     return {
-      xOffset: (Math.random() - 0.5) * (isMobile ? 600 : 1200),  // 더 넓게 분산
-      yOffset: -600 - Math.random() * 400,  // 위에서 떨어지도록 음수값
-      rotation: (Math.random() - 0.5) * (isMobile ? 45 : 90),    // 더 회전
-      scale: 0.6 + Math.random() * 0.8,                          // 더 다양한 크기
+      xOffset: (Math.random() - 0.5) * (isMobile ? 600 : ANIMATION_PHYSICS.SCATTER_RANGE * 1.5),
+      yOffset: -600 - Math.random() * ANIMATION_PHYSICS.Y_SCATTER_RANGE,
+      rotation: (Math.random() - 0.5) * (isMobile ? 45 : ANIMATION_PHYSICS.ROTATION_RANGE * 3),
+      scale: 0.6 + Math.random() * 0.8,
       zIndex: Math.floor(Math.random() * 100),
-      cascadeDelay: cascadeDelay + randomDelay,  // 순차적 등장 지연
-      fallSpeed: 0.8 + Math.random() * 0.4,  // 떨어지는 속도 변화
+      cascadeDelay: cascadeDelay + randomDelay,
+      fallSpeed: 0.8 + Math.random() * 0.4,
     };
   }, [index, totalPhotos]);
 
@@ -55,13 +50,22 @@ function PhotoItem({ src, index, scrollProgress, totalPhotos }: PhotoItemProps) 
   const appearStart = 0.05 + randomValues.cascadeDelay;
   const appearEnd = appearStart + 0.08;
 
-  // 스크롤에 따른 애니메이션 값 - 더 역동적인 움직임
+  // 스크롤에 따른 애니메이션 값
+  const { PHOTO_CLOUD } = ANIMATION_TIMINGS;
   const x = useTransform(
     scrollProgress,
-    [0.15, 0.25, 0.35, 0.45, 0.55, 0.7, 0.85],  // 더 긴 범위
+    [
+      PHOTO_CLOUD.APPEAR_START + 0.05,
+      PHOTO_CLOUD.APPEAR_END - 0.05,
+      PHOTO_CLOUD.SCATTER_START + 0.05,
+      PHOTO_CLOUD.SCATTER_END - 0.05,
+      PHOTO_CLOUD.GROUP_START + 0.05,
+      PHOTO_CLOUD.GROUP_END - 0.1,
+      PHOTO_CLOUD.ORGANIZE_START + 0.05
+    ],
     [
       randomValues.xOffset, 
-      randomValues.xOffset * 1.3,  // 스크롤 초반에 더 퍼짐
+      randomValues.xOffset * 1.3,
       randomValues.xOffset * 1.1,
       randomValues.xOffset * 0.7, 
       randomValues.xOffset * 0.3, 
@@ -73,11 +77,20 @@ function PhotoItem({ src, index, scrollProgress, totalPhotos }: PhotoItemProps) 
   // Cascade 진입 애니메이션 포함
   const y = useTransform(
     scrollProgress,
-    [appearStart, appearEnd, 0.25, 0.35, 0.45, 0.55, 0.7, 0.85],
     [
-      randomValues.yOffset - 200,  // 더 위에서 시작
+      appearStart,
+      appearEnd,
+      PHOTO_CLOUD.APPEAR_END - 0.05,
+      PHOTO_CLOUD.SCATTER_START + 0.05,
+      PHOTO_CLOUD.SCATTER_END - 0.05,
+      PHOTO_CLOUD.GROUP_START + 0.05,
+      PHOTO_CLOUD.GROUP_END - 0.1,
+      PHOTO_CLOUD.ORGANIZE_START + 0.05
+    ],
+    [
+      randomValues.yOffset - 200,
       randomValues.yOffset, 
-      randomValues.yOffset * 1.3,  // 스크롤 초반에 더 퍼짐
+      randomValues.yOffset * 1.3,
       randomValues.yOffset * 1.1,
       randomValues.yOffset * 0.7,
       randomValues.yOffset * 0.3, 
@@ -88,10 +101,18 @@ function PhotoItem({ src, index, scrollProgress, totalPhotos }: PhotoItemProps) 
 
   const rotate = useTransform(
     scrollProgress,
-    [0.15, 0.25, 0.35, 0.45, 0.55, 0.7, 0.85],  // 더 긴 범위
+    [
+      PHOTO_CLOUD.APPEAR_START + 0.05,
+      PHOTO_CLOUD.APPEAR_END - 0.05,
+      PHOTO_CLOUD.SCATTER_START + 0.05,
+      PHOTO_CLOUD.SCATTER_END - 0.05,
+      PHOTO_CLOUD.GROUP_START + 0.05,
+      PHOTO_CLOUD.GROUP_END - 0.1,
+      PHOTO_CLOUD.ORGANIZE_START + 0.05
+    ],
     [
       randomValues.rotation, 
-      randomValues.rotation * 1.5,  // 더 돌림
+      randomValues.rotation * 1.5,
       randomValues.rotation * 1.2,
       randomValues.rotation * 0.7, 
       randomValues.rotation * 0.3, 
@@ -102,7 +123,14 @@ function PhotoItem({ src, index, scrollProgress, totalPhotos }: PhotoItemProps) 
 
   const scale = useTransform(
     scrollProgress,
-    [0.15, 0.3, 0.45, 0.6, 0.75, 0.85],
+    [
+      PHOTO_CLOUD.APPEAR_START + 0.05,
+      PHOTO_CLOUD.APPEAR_END,
+      PHOTO_CLOUD.SCATTER_END - 0.05,
+      PHOTO_CLOUD.GROUP_START + 0.1,
+      PHOTO_CLOUD.GROUP_END - 0.05,
+      PHOTO_CLOUD.ORGANIZE_START + 0.05
+    ],
     [randomValues.scale, randomValues.scale * 1.1, randomValues.scale, 0.9, 0.95, 1]
   );
   
@@ -116,13 +144,13 @@ function PhotoItem({ src, index, scrollProgress, totalPhotos }: PhotoItemProps) 
   const isBestCut = index % Math.floor(totalPhotos / 3) === 0;
   const borderOpacity = useTransform(
     scrollProgress,
-    [0.7, 0.8],
+    [PHOTO_CLOUD.GROUP_END - 0.1, PHOTO_CLOUD.GROUP_END],
     [0, isBestCut ? 1 : 0]
   );
 
   const zIndex = useTransform(
     scrollProgress,
-    [0.7, 0.8],
+    [PHOTO_CLOUD.GROUP_END - 0.1, PHOTO_CLOUD.GROUP_END],
     [randomValues.zIndex, isBestCut ? 100 : randomValues.zIndex]
   );
 
@@ -144,7 +172,7 @@ function PhotoItem({ src, index, scrollProgress, totalPhotos }: PhotoItemProps) 
           className="absolute inset-0 border-4 border-yellow-400 rounded-lg"
           style={{ opacity: borderOpacity }}
         />
-        <div className="relative w-24 h-36 md:w-32 md:h-48 bg-gray-800 rounded-lg overflow-hidden shadow-2xl">  {/* 크기 줄임 */}
+        <div className={`relative w-${DIMENSIONS.PHOTO.LARGE.WIDTH} h-${DIMENSIONS.PHOTO.LARGE.HEIGHT} md:w-32 md:h-48 bg-gray-800 rounded-lg overflow-hidden shadow-2xl`}>
           {/* 더 다양한 임시 이미지 */}
           <div className={`w-full h-full flex items-center justify-center ${
             index % 5 === 0 ? 'bg-gradient-to-br from-gray-600 to-gray-800' :
@@ -173,23 +201,29 @@ export default function PhotoCloud({ photoUrls, scrollProgress }: PhotoCloudProp
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // 더 많은 사진으로 막막함 강조
+  // 사진 배열 생성
   const photos = useMemo(() => 
-    Array.from({ length: isMobile ? PHOTO_COUNTS.mobile : PHOTO_COUNTS.desktop }, (_, i) => `photo-${i}`),
+    Array.from({ length: isMobile ? PHOTO_COUNTS.MOBILE : PHOTO_COUNTS.DESKTOP }, (_, i) => `photo-${i}`),
     [isMobile]
   );
 
   // 중앙 텍스트 opacity - cascade 이후에 나타나도록
+  const { PHOTO_CLOUD } = ANIMATION_TIMINGS;
   const textOpacity = useTransform(
     scrollProgress,
-    [0.28, 0.33, 0.65, 0.7],  // cascade 완료 후 나타남
+    [
+      PHOTO_CLOUD.APPEAR_END - 0.02,
+      PHOTO_CLOUD.APPEAR_END + 0.03,
+      PHOTO_CLOUD.GROUP_START + 0.15,
+      PHOTO_CLOUD.GROUP_END - 0.1
+    ],
     [0, 1, 1, 0]
   );
 
   // 그룹 라벨 opacity
   const groupLabelOpacity = useTransform(
     scrollProgress,
-    [0.7, 0.8],
+    [PHOTO_CLOUD.GROUP_END - 0.1, PHOTO_CLOUD.GROUP_END],
     [0, 1]
   );
 
