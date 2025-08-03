@@ -3,13 +3,29 @@
 import { useScroll, useTransform, motion } from "framer-motion";
 import { useRef } from "react";
 import PhotoCloud from "@/components/PhotoCloud";
+import SolutionShowcase from "@/components/SolutionShowcase";
 import WaitlistForm from "@/components/WaitlistForm";
 
 export default function Home() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const photoCloudRef = useRef<HTMLDivElement>(null);
+  const solutionRef = useRef<HTMLDivElement>(null);
+  
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start start", "end end"]
+  });
+  
+  // PhotoCloud 섹션을 위한 별도 스크롤 진행도
+  const { scrollYProgress: photoCloudProgress } = useScroll({
+    target: photoCloudRef,
+    offset: ["start end", "end start"]
+  });
+  
+  // Solution 섹션을 위한 별도 스크롤 진행도
+  const { scrollYProgress: solutionProgress } = useScroll({
+    target: solutionRef,
+    offset: ["start end", "end start"]
   });
 
   return (
@@ -19,8 +35,8 @@ export default function Home() {
         <motion.div 
           className="relative z-10 text-center max-w-4xl mx-auto px-6"
           style={{
-            y: useTransform(scrollYProgress, [0, 0.2], [0, -100]),
-            opacity: useTransform(scrollYProgress, [0, 0.2], [1, 0])
+            y: useTransform(scrollYProgress, [0, 0.15], [0, -100]),
+            opacity: useTransform(scrollYProgress, [0, 0.1], [1, 0])
           }}
         >
           {/* 빠르게 연결된 메시지 */}
@@ -80,90 +96,53 @@ export default function Home() {
       </section>
 
       {/* Section 2: 문제의 시각화 (The Chaos) - 더 길게 */}
-      <section className="relative h-[400vh]">  {/* 300vh -> 400vh */}
+      <section ref={photoCloudRef} className="relative h-[400vh]">  {/* 300vh -> 400vh */}
         <div className="sticky top-0 h-screen flex items-center justify-center overflow-hidden">
           <PhotoCloud 
             photoUrls={[]} 
-            scrollProgress={scrollYProgress}
+            scrollProgress={photoCloudProgress}
           />
         </div>
       </section>
 
-      {/* Section 3: 해결책 제시 (The Solution) - 더 구체적인 단계별 프로세스 */}
-      <section className="relative h-[200vh]">
+      {/* Section 3: 해결책 제시 (The Solution) - 풍부한 시각적 체험 */}
+      <section ref={solutionRef} className="relative h-[350vh]">
         <div className="sticky top-0 h-screen flex items-center justify-center overflow-hidden bg-gradient-to-b from-black via-gray-900 to-black">
-          {/* 단계별 해결 프로세스 */}
-          <div className="relative w-full max-w-6xl mx-auto px-6">
-            
-            {/* Step 1: 흐린 사진 제거 */}
-            <motion.div
-              className="absolute left-0 top-1/4 text-left"
-              style={{
-                opacity: useTransform(scrollYProgress, [0.65, 0.7, 0.75, 0.8], [0, 1, 1, 0]),  // 타이밍 조정
-                x: useTransform(scrollYProgress, [0.65, 0.7], [-50, 0])
-              }}
-            >
-              <div className="flex items-center gap-4 mb-2">
-                <div className="w-12 h-12 rounded-full bg-purple-500/20 flex items-center justify-center">
-                  <span className="text-purple-400 font-bold">1</span>
-                </div>
-                <h3 className="text-2xl font-light">흐릿하거나 눈 감은 사진 자동 제거</h3>
-              </div>
-              <p className="text-gray-400 ml-16">AI가 기술적으로 문제있는 사진들을 먼저 걸러냅니다</p>
-            </motion.div>
-            
-            {/* Step 2: 유사 사진 그룹화 */}
-            <motion.div
-              className="absolute right-0 top-1/2 text-right"
-              style={{
-                opacity: useTransform(scrollYProgress, [0.75, 0.8, 0.85, 0.9], [0, 1, 1, 0]),  // 타이밍 조정
-                x: useTransform(scrollYProgress, [0.75, 0.8], [50, 0])
-              }}
-            >
-              <div className="flex items-center gap-4 mb-2 justify-end">
-                <h3 className="text-2xl font-light">비슷한 구도의 사진들을 그룹으로 정리</h3>
-                <div className="w-12 h-12 rounded-full bg-pink-500/20 flex items-center justify-center">
-                  <span className="text-pink-400 font-bold">2</span>
-                </div>
-              </div>
-              <p className="text-gray-400 mr-16">같은 순간의 여러 컷 중 최고의 한 장만 선별합니다</p>
-            </motion.div>
-            
-            {/* Step 3: 최종 선별 */}
-            <motion.div
-              className="absolute left-1/2 bottom-1/4 transform -translate-x-1/2 text-center"
-              style={{
-                opacity: useTransform(scrollYProgress, [0.85, 0.9], [0, 1]),  // 타이밍 조정
-                y: useTransform(scrollYProgress, [0.85, 0.9], [50, 0])
-              }}
-            >
-              <div className="flex items-center gap-4 mb-4 justify-center">
-                <div className="w-12 h-12 rounded-full bg-purple-500/20 flex items-center justify-center">
-                  <span className="text-purple-400 font-bold">3</span>
-                </div>
-                <h3 className="text-2xl font-light">앨범에 들어갈 최종 사진 추천</h3>
-              </div>
-              <p className="text-gray-400 max-w-md mx-auto mb-8">
-                구성과 감정, 스토리를 고려한 완벽한 셀렉션
-              </p>
-              
-              {/* 최종 메시지 */}
-              <motion.h2 
-                className="text-3xl md:text-4xl font-light"
-                style={{
-                  opacity: useTransform(scrollYProgress, [0.9, 0.95], [0, 1])  // 타이밍 조정
-                }}
-              >
-                스튜디오에 인건비 내고 고르는 것보다<br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 font-normal">
-                  빠르고 저렴하게
-                </span>
-                <br />
-                단 몇 초면 충분합니다.
-              </motion.h2>
-            </motion.div>
-          </div>
+          <SolutionShowcase scrollProgress={solutionProgress} />
         </div>
+      </section>
+
+      {/* Section 3.5: 가치 제안 (Value Proposition) */}
+      <section className="relative h-screen flex items-center justify-center bg-gradient-to-b from-black to-gray-900">
+        <motion.div 
+          className="text-center max-w-4xl mx-auto px-6"
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8 }}
+          viewport={{ once: true }}
+        >
+          <h2 className="text-3xl md:text-5xl font-light text-white mb-8">
+            스튜디오 셀렉션 서비스,<br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-400 font-normal">
+              커피 한 잔 가격으로
+            </span>
+          </h2>
+          <p className="text-xl md:text-2xl text-gray-300 mb-6">
+            전문가가 일주일 걸려 하는 작업을<br />
+            AI가 단 5분 만에 완성합니다.
+          </p>
+          <div className="flex flex-col md:flex-row gap-8 justify-center items-center mt-12">
+            <div className="text-center">
+              <div className="text-4xl font-bold text-gray-400 line-through mb-2">₩100,000</div>
+              <div className="text-sm text-gray-500">스튜디오 셀렉션</div>
+            </div>
+            <div className="text-2xl text-gray-400">→</div>
+            <div className="text-center">
+              <div className="text-4xl font-bold text-purple-400 mb-2">₩4,900</div>
+              <div className="text-sm text-gray-300">AI 큐레이션</div>
+            </div>
+          </div>
+        </motion.div>
       </section>
 
 
@@ -177,15 +156,16 @@ export default function Home() {
           viewport={{ once: true }}
         >
           <h2 className="text-4xl md:text-5xl font-light mb-6">
-            밤새 사진 고르느라 지치지 마세요.
+            소중한 순간을 고르는 시간,<br />
+            <span className="font-normal">이제는 AI에게 맡기세요.</span>
           </h2>
           <p className="text-xl text-gray-400 mb-4">
-            곧 출시됩니다.<br />
-            스튜디오 선택 비용의 절반도 안 되는 가격으로,<br />
-            최고의 사진을 골라드립니다.
+            2024년 12월 정식 출시 예정<br />
+            프리미엄 웨딩 스튜디오들이 선택한<br />
+            AI 큐레이션 기술을 경험하세요.
           </p>
           <p className="text-sm text-gray-500 mb-12">
-            출시 알림을 받으신 분들께는 얼리버드 할인 혜택을 드려요.
+            사전 신청자 한정 50% 할인 혜택
           </p>
           
           <div className="max-w-md mx-auto">
