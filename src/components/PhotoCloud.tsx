@@ -16,16 +16,23 @@ interface PhotoItemProps {
   totalPhotos: number;
 }
 
+// 더 많은 사진들로 막막함 강조
+const PHOTO_COUNTS = {
+  desktop: 150,  // 60 -> 150
+  mobile: 80     // 30 -> 80  
+};
+
 function PhotoItem({ src, index, scrollProgress, totalPhotos }: PhotoItemProps) {
-  // 각 사진마다 고유한 랜덤 값 생성
+  // 각 사진마다 고유한 랜덤 값 생성 - 더 혼란스럽게
   const randomValues = useMemo(() => {
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
     return {
-      xOffset: (Math.random() - 0.5) * (isMobile ? 400 : 800),
-      yOffset: (Math.random() - 0.5) * (isMobile ? 400 : 600),
-      rotation: (Math.random() - 0.5) * (isMobile ? 30 : 60),
-      scale: 0.8 + Math.random() * 0.4,
-      zIndex: Math.floor(Math.random() * 50),
+      xOffset: (Math.random() - 0.5) * (isMobile ? 600 : 1200),  // 더 넓게 분산
+      yOffset: (Math.random() - 0.5) * (isMobile ? 600 : 1000),
+      rotation: (Math.random() - 0.5) * (isMobile ? 45 : 90),    // 더 회전
+      scale: 0.6 + Math.random() * 0.8,                          // 더 다양한 크기
+      zIndex: Math.floor(Math.random() * 100),
+      initialDelay: Math.random() * 0.5,  // 시차를 둔 등장
     };
   }, []);
 
@@ -39,48 +46,72 @@ function PhotoItem({ src, index, scrollProgress, totalPhotos }: PhotoItemProps) 
   ];
   const groupPos = groupPositions[groupIndex] || groupPositions[1];
 
-  // 스크롤에 따른 애니메이션 값 (더 부드러운 전환)
+  // 스크롤에 따른 애니메이션 값 - 더 역동적인 움직임
   const x = useTransform(
     scrollProgress,
-    [0.2, 0.35, 0.5, 0.65, 0.8],
-    [randomValues.xOffset, randomValues.xOffset * 0.8, randomValues.xOffset * 0.3, groupPos.x + (Math.random() - 0.5) * 50, groupPos.x]
+    [0.15, 0.25, 0.35, 0.45, 0.55, 0.7, 0.85],  // 더 긴 범위
+    [
+      randomValues.xOffset, 
+      randomValues.xOffset * 1.3,  // 스크롤 초반에 더 퍼짐
+      randomValues.xOffset * 1.1,
+      randomValues.xOffset * 0.7, 
+      randomValues.xOffset * 0.3, 
+      groupPos.x + (Math.random() - 0.5) * 50, 
+      groupPos.x
+    ]
   );
 
   const y = useTransform(
     scrollProgress,
-    [0.2, 0.35, 0.5, 0.65, 0.8],
-    [randomValues.yOffset, randomValues.yOffset * 0.8, randomValues.yOffset * 0.3, groupPos.y + (Math.random() - 0.5) * 50, groupPos.y]
+    [0.15, 0.25, 0.35, 0.45, 0.55, 0.7, 0.85],  // 더 긴 범위
+    [
+      randomValues.yOffset, 
+      randomValues.yOffset * 1.3,  // 스크롤 초반에 더 퍼짐
+      randomValues.yOffset * 1.1,
+      randomValues.yOffset * 0.7,
+      randomValues.yOffset * 0.3, 
+      groupPos.y + (Math.random() - 0.5) * 50, 
+      groupPos.y
+    ]
   );
 
   const rotate = useTransform(
     scrollProgress,
-    [0.2, 0.35, 0.5, 0.65, 0.8],
-    [randomValues.rotation, randomValues.rotation * 0.7, randomValues.rotation * 0.3, 5, 0]
+    [0.15, 0.25, 0.35, 0.45, 0.55, 0.7, 0.85],  // 더 긴 범위
+    [
+      randomValues.rotation, 
+      randomValues.rotation * 1.5,  // 더 돌림
+      randomValues.rotation * 1.2,
+      randomValues.rotation * 0.7, 
+      randomValues.rotation * 0.3, 
+      5, 
+      0
+    ]
   );
 
   const scale = useTransform(
     scrollProgress,
-    [0.2, 0.35, 0.5, 0.65, 0.8],
-    [randomValues.scale, randomValues.scale, 0.9, 0.95, 1]
+    [0.15, 0.3, 0.45, 0.6, 0.75, 0.85],
+    [randomValues.scale, randomValues.scale * 1.1, randomValues.scale, 0.9, 0.95, 1]
   );
 
   const opacity = useTransform(
     scrollProgress,
-    [0.15, 0.25, 0.85, 0.95],
-    [0, 1, 1, 0.3]
+    [0.1, 0.15, 0.2, 0.9, 0.95],
+    [0, 0.3 + randomValues.initialDelay * 0.3, 1, 1, 0.3]  // 시차를 둔 페이드인
   );
 
   // Best 컷 강조 (각 그룹에서 첫 번째 사진)
   const isBestCut = index % Math.floor(totalPhotos / 3) === 0;
   const borderOpacity = useTransform(
     scrollProgress,
-    [0.65, 0.75],
+    [0.7, 0.8],
     [0, isBestCut ? 1 : 0]
   );
 
   const zIndex = useTransform(
     scrollProgress,
-    [0.65, 0.75],
+    [0.7, 0.8],
     [randomValues.zIndex, isBestCut ? 100 : randomValues.zIndex]
   );
 
@@ -102,10 +133,16 @@ function PhotoItem({ src, index, scrollProgress, totalPhotos }: PhotoItemProps) 
           className="absolute inset-0 border-4 border-yellow-400 rounded-lg"
           style={{ opacity: borderOpacity }}
         />
-        <div className="relative w-32 h-48 md:w-40 md:h-60 bg-gray-800 rounded-lg overflow-hidden shadow-xl">
-          {/* 임시 이미지 대체 */}
-          <div className="w-full h-full bg-gradient-to-br from-gray-700 to-gray-900 flex items-center justify-center">
-            <span className="text-gray-600 text-xs">{index + 1}</span>
+        <div className="relative w-24 h-36 md:w-32 md:h-48 bg-gray-800 rounded-lg overflow-hidden shadow-2xl">  {/* 크기 줄임 */}
+          {/* 더 다양한 임시 이미지 */}
+          <div className={`w-full h-full flex items-center justify-center ${
+            index % 5 === 0 ? 'bg-gradient-to-br from-gray-600 to-gray-800' :
+            index % 5 === 1 ? 'bg-gradient-to-br from-gray-700 to-gray-900' :
+            index % 5 === 2 ? 'bg-gradient-to-br from-gray-800 to-black' :
+            index % 5 === 3 ? 'bg-gradient-to-br from-gray-500 to-gray-700' :
+            'bg-gradient-to-br from-gray-900 to-gray-700'
+          }`}>
+            <span className="text-gray-500 text-xs opacity-50">{index + 1}</span>
           </div>
         </div>
       </div>
@@ -125,23 +162,23 @@ export default function PhotoCloud({ photoUrls, scrollProgress }: PhotoCloudProp
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // 모바일에서는 사진 개수를 줄임
+  // 더 많은 사진으로 막막함 강조
   const photos = useMemo(() => 
-    Array.from({ length: isMobile ? 30 : 60 }, (_, i) => `photo-${i}`),
+    Array.from({ length: isMobile ? PHOTO_COUNTS.mobile : PHOTO_COUNTS.desktop }, (_, i) => `photo-${i}`),
     [isMobile]
   );
 
-  // 중앙 텍스트 opacity
+  // 중앙 텍스트 opacity - 더 오래 보이게
   const textOpacity = useTransform(
     scrollProgress,
-    [0.2, 0.3, 0.6, 0.7],
+    [0.25, 0.3, 0.65, 0.7],  // 더 오래 유지
     [0, 1, 1, 0]
   );
 
   // 그룹 라벨 opacity
   const groupLabelOpacity = useTransform(
     scrollProgress,
-    [0.6, 0.7],
+    [0.7, 0.8],
     [0, 1]
   );
 
@@ -181,15 +218,29 @@ export default function PhotoCloud({ photoUrls, scrollProgress }: PhotoCloudProp
         </motion.div>
       </div>
 
-      {/* 중앙 텍스트 */}
+      {/* 중앙 텍스트 - 더 절박한 느낌, 배경과 가독성 개선 */}
       <motion.div
-        className="absolute text-center z-50 max-w-3xl px-6"
+        className="absolute text-center z-50 max-w-3xl px-6 pointer-events-none"
         style={{ opacity: textOpacity }}
       >
-        <h2 className="text-3xl md:text-4xl font-light text-white drop-shadow-lg">
+        {/* 텍스트 배경으로 가독성 향상 */}
+        <div className="absolute inset-0 bg-black/60 blur-xl -z-10" />
+        
+        <h2 className="text-3xl md:text-5xl font-normal text-white mb-6" 
+            style={{ textShadow: '0 2px 20px rgba(0,0,0,0.8)' }}>
           어떤 사진을 골라야 할지,<br />
           어디서부터 시작해야 할지 막막합니다.
         </h2>
+        <motion.p
+          className="text-xl md:text-2xl text-gray-200"
+          style={{
+            opacity: useTransform(scrollProgress, [0.35, 0.4], [0, 1]),
+            textShadow: '0 2px 15px rgba(0,0,0,0.8)'
+          }}
+        >
+          비슷한 사진이 너무 많아요...<br />
+          하나하나 다 봐야 하나요?
+        </motion.p>
       </motion.div>
 
     </div>
