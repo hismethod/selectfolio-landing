@@ -1,203 +1,212 @@
 "use client";
 
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import HeroSection from "@/components/sections/HeroSection";
+import { useEffect, useRef, useState } from "react";
+import { motion, useScroll } from "framer-motion";
 import InteractivePhotoDemo from "@/components/InteractivePhotoDemo";
 import BeforeAfterShowcase from "@/components/BeforeAfterShowcase";
 import ValuePropositionSection from "@/components/sections/ValuePropositionSection";
 import CTASection from "@/components/sections/CTASection";
 
 export default function Home() {
-  const [currentStep, setCurrentStep] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [currentSection, setCurrentSection] = useState(0);
   
-  const steps = [
-    { id: "hero", label: "시작" },
-    { id: "problem", label: "문제 체험" },
-    { id: "solution", label: "AI 솔루션" },
-    { id: "value", label: "가치 제안" },
-    { id: "cta", label: "신청하기" }
-  ];
-
-  const handleNext = () => {
-    if (currentStep < steps.length - 1) {
-      setCurrentStep(currentStep + 1);
-    }
-  };
-
-  const handlePrevious = () => {
-    if (currentStep > 0) {
-      setCurrentStep(currentStep - 1);
-    }
-  };
-
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ["start start", "end end"]
+  });
+  
+  // Track current section based on scroll
+  useEffect(() => {
+    const unsubscribe = scrollYProgress.on("change", (value) => {
+      const section = Math.floor(value * 5); // 5 sections
+      setCurrentSection(Math.min(section, 4));
+    });
+    
+    return () => unsubscribe();
+  }, [scrollYProgress]);
+  
+  // Optional: Allow keyboard navigation
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowDown" || e.key === " ") {
+        e.preventDefault();
+        window.scrollBy({ top: window.innerHeight, behavior: "smooth" });
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        window.scrollBy({ top: -window.innerHeight, behavior: "smooth" });
+      }
+    };
+    
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+  
   return (
-    <div className="relative min-h-screen bg-black text-white overflow-hidden">
-      {/* Step Indicator */}
-      <div className="fixed top-8 left-1/2 -translate-x-1/2 z-50 flex gap-2">
-        {steps.map((step, index) => (
+    <div ref={containerRef} className="relative bg-black text-white">
+      
+      {/* Section Dots */}
+      <div className="fixed right-8 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-4 md:flex hidden">
+        {[0, 1, 2, 3, 4].map((index) => (
           <button
-            key={step.id}
-            onClick={() => setCurrentStep(index)}
-            className={`w-2 h-2 rounded-full transition-all duration-300 ${
-              index === currentStep 
-                ? "w-8 bg-white" 
-                : index < currentStep 
-                ? "bg-white/60" 
-                : "bg-white/20"
+            key={index}
+            onClick={() => {
+              const target = window.innerHeight * index;
+              window.scrollTo({ top: target, behavior: "smooth" });
+            }}
+            className={`w-3 h-3 rounded-full transition-all duration-300 ${
+              index === currentSection
+                ? "bg-white scale-125"
+                : "bg-white/30 hover:bg-white/50"
             }`}
-            aria-label={step.label}
+            aria-label={`Go to section ${index + 1}`}
           />
         ))}
       </div>
-
-      {/* Navigation Buttons */}
-      <AnimatePresence>
-        {currentStep > 0 && (
-          <motion.button
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            onClick={handlePrevious}
-            className="fixed left-8 top-1/2 -translate-y-1/2 z-50 p-3 rounded-full
-                     bg-white/10 backdrop-blur-sm border border-white/20
-                     hover:bg-white/20 transition-all duration-200"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path d="M15 18l-6-6 6-6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </motion.button>
-        )}
-        
-        {currentStep < steps.length - 1 && (
-          <motion.button
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 20 }}
-            onClick={handleNext}
-            className="fixed right-8 top-1/2 -translate-y-1/2 z-50 p-3 rounded-full
-                     bg-white/10 backdrop-blur-sm border border-white/20
-                     hover:bg-white/20 transition-all duration-200
-                     animate-pulse"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path d="M9 18l6-6-6-6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
-          </motion.button>
-        )}
-      </AnimatePresence>
-
-      {/* Content Sections */}
-      <AnimatePresence mode="wait">
-        {currentStep === 0 && (
+      
+      {/* Section 1: Hero */}
+      <section className="relative min-h-screen flex items-center justify-center">
+        <div className="text-center max-w-5xl px-6">
           <motion.div
-            key="hero"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.5 }}
-            className="min-h-screen flex items-center justify-center"
+            className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-500/10 to-purple-500/10 backdrop-blur-sm rounded-full border border-white/10 mb-6"
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
           >
-            <div className="text-center max-w-4xl px-6">
-              <motion.h1 
-                className="text-5xl md:text-7xl font-bold mb-6"
-                initial={{ y: 20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.2 }}
-              >
-                결혼식 사진 정리,<br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">
-                  AI가 5분만에
-                </span>
-              </motion.h1>
-              <motion.p 
-                className="text-xl md:text-2xl text-gray-300 mb-8"
-                initial={{ y: 20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.4 }}
-              >
-                1,200장 중 최고의 순간 47장만 엄선
-              </motion.p>
-              <motion.button
-                onClick={handleNext}
-                className="px-8 py-4 bg-gradient-to-r from-blue-500 to-purple-500 
-                         rounded-full text-lg font-medium hover:scale-105 
-                         transition-transform duration-200"
-                initial={{ y: 20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ delay: 0.6 }}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                직접 체험해보기
-              </motion.button>
+            <span className="text-sm text-gray-300">🎉 12월 정식 출시 예정</span>
+            <span className="text-xs text-purple-400 font-medium">사전신청 50% 할인</span>
+          </motion.div>
+          
+          <motion.h1 
+            className="text-5xl md:text-7xl font-bold mb-6"
+            initial={{ y: 20, opacity: 0 }}
+            whileInView={{ y: 0, opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8 }}
+          >
+            결혼식 사진 정리,<br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">
+              AI가 5분만에
+            </span>
+          </motion.h1>
+          
+          <motion.p 
+            className="text-xl md:text-2xl text-gray-300 mb-4"
+            initial={{ y: 20, opacity: 0 }}
+            whileInView={{ y: 0, opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.2, duration: 0.8 }}
+          >
+            1,200장 중 최고의 순간 47장만 엄선
+          </motion.p>
+          
+          <motion.div
+            className="flex flex-col md:flex-row gap-4 items-center justify-center mb-8"
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.3, duration: 0.8 }}
+          >
+            <div className="flex items-center gap-2 text-gray-400">
+              <svg className="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+              <span className="text-sm">전문가가 일주일 걸리는 작업</span>
+            </div>
+            <div className="flex items-center gap-2 text-gray-400">
+              <svg className="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+              <span className="text-sm">5만원대 합리적 가격</span>
+            </div>
+            <div className="flex items-center gap-2 text-gray-400">
+              <svg className="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+              <span className="text-sm">프리미엄 스튜디오 품질</span>
             </div>
           </motion.div>
-        )}
-
-        {currentStep === 1 && (
+          
           <motion.div
-            key="problem"
+            className="flex flex-col gap-4"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.5 }}
-            className="min-h-screen"
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ delay: 0.4 }}
           >
-            <InteractivePhotoDemo onComplete={handleNext} />
+            <a href="#cta-section" 
+               className="inline-flex items-center justify-center px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium rounded-xl transition-all transform hover:scale-[1.02] mx-auto">
+              사전 신청하고 50% 할인받기
+            </a>
+            
+            <div className="text-sm text-gray-500">
+              <p>아래로 스크롤하여 체험해보세요</p>
+              <motion.div
+                className="mt-4"
+                animate={{ y: [0, 10, 0] }}
+                transition={{ repeat: Infinity, duration: 1.5 }}
+              >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="mx-auto">
+                  <path d="M12 5v14M5 12l7 7 7-7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </motion.div>
+            </div>
           </motion.div>
-        )}
-
-        {currentStep === 2 && (
-          <motion.div
-            key="solution"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.5 }}
-            className="min-h-screen"
-          >
-            <BeforeAfterShowcase onComplete={handleNext} />
-          </motion.div>
-        )}
-
-        {currentStep === 3 && (
-          <motion.div
-            key="value"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.5 }}
-            className="min-h-screen flex items-center"
-          >
-            <ValuePropositionSection />
-            <motion.button
-              onClick={handleNext}
-              className="absolute bottom-8 left-1/2 -translate-x-1/2 
-                       px-8 py-4 bg-gradient-to-r from-blue-500 to-purple-500 
-                       rounded-full text-lg font-medium hover:scale-105 
-                       transition-transform duration-200"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              대기 리스트 신청하기
-            </motion.button>
-          </motion.div>
-        )}
-
-        {currentStep === 4 && (
-          <motion.div
-            key="cta"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.5 }}
-            className="min-h-screen flex items-center"
-          >
-            <CTASection />
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      </section>
+      
+      {/* Section 2: Interactive Problem Demo */}
+      <section className="relative min-h-screen">
+        <motion.div
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.5 }}
+          className="h-full"
+        >
+          <InteractivePhotoDemo />
+        </motion.div>
+      </section>
+      
+      {/* Section 3: AI Solution Showcase */}
+      <section className="relative min-h-screen">
+        <motion.div
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.5 }}
+          className="h-full"
+        >
+          <BeforeAfterShowcase />
+        </motion.div>
+      </section>
+      
+      {/* Section 4: Value Proposition */}
+      <section className="relative min-h-screen flex items-center">
+        <motion.div
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.5 }}
+          className="w-full"
+        >
+          <ValuePropositionSection />
+        </motion.div>
+      </section>
+      
+      {/* Section 5: CTA */}
+      <section id="cta-section" className="relative min-h-screen flex items-center">
+        <motion.div
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.5 }}
+          className="w-full"
+        >
+          <CTASection />
+        </motion.div>
+      </section>
     </div>
   );
 }

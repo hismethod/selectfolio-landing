@@ -1,38 +1,49 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect, useRef } from "react";
+import { motion, useInView, AnimatePresence } from "framer-motion";
 import { usePhotos } from "@/contexts/PhotoContext";
 
 interface InteractivePhotoDemoProps {
-  onComplete: () => void;
+  onComplete?: () => void;
+  onGameComplete?: () => void;
 }
 
-export default function InteractivePhotoDemo({ onComplete }: InteractivePhotoDemoProps) {
+export default function InteractivePhotoDemo({ }: InteractivePhotoDemoProps) {
   const { photos } = usePhotos();
   const [selectedPhotos, setSelectedPhotos] = useState<Set<string>>(new Set());
-  const [showOverwhelm, setShowOverwhelm] = useState(false);
-  const [timeSpent, setTimeSpent] = useState(0);
-  const [showGiveUp, setShowGiveUp] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [showMessage, setShowMessage] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const isInView = useInView(containerRef, { amount: 0.1 });
   
-  // Timer to show how long user is spending
+  // Track scroll position
   useEffect(() => {
-    const timer = setInterval(() => {
-      setTimeSpent(prev => prev + 1);
-    }, 1000);
+    const handleScroll = () => {
+      if (scrollRef.current) {
+        const scrollTop = scrollRef.current.scrollTop;
+        const scrollHeight = scrollRef.current.scrollHeight;
+        const clientHeight = scrollRef.current.clientHeight;
+        
+        // Show message when scrolled halfway
+        if (scrollTop > (scrollHeight - clientHeight) * 0.3 && !showMessage) {
+          setShowMessage(true);
+        }
+        
+        // Track if user has scrolled
+        if (scrollTop > 100) {
+          setIsScrolled(true);
+        }
+      }
+    };
     
-    return () => clearInterval(timer);
-  }, []);
-  
-  // Show overwhelm message after 10 seconds
-  useEffect(() => {
-    if (timeSpent === 10) {
-      setShowOverwhelm(true);
+    const element = scrollRef.current;
+    if (element) {
+      element.addEventListener('scroll', handleScroll);
+      return () => element.removeEventListener('scroll', handleScroll);
     }
-    if (timeSpent === 20) {
-      setShowGiveUp(true);
-    }
-  }, [timeSpent]);
+  }, [showMessage]);
   
   const handlePhotoClick = (photoId: string) => {
     const newSelected = new Set(selectedPhotos);
@@ -44,144 +55,135 @@ export default function InteractivePhotoDemo({ onComplete }: InteractivePhotoDem
     setSelectedPhotos(newSelected);
   };
   
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
+  // Show more photos to create overwhelming effect
+  const displayPhotos = photos.slice(0, 200);
   
-  // Show only first 50 photos for interactive demo
-  const displayPhotos = photos.slice(0, 50);
+  // Group similar photos together
+  const groupedPhotos = displayPhotos.reduce((acc, photo, index) => {
+    const groupIndex = Math.floor(index / 5);
+    if (!acc[groupIndex]) acc[groupIndex] = [];
+    acc[groupIndex].push(photo);
+    return acc;
+  }, {} as { [key: number]: typeof photos });
   
   return (
-    <div className="relative min-h-screen p-8">
+    <div ref={containerRef} className="relative min-h-screen">
       {/* Header */}
-      <div className="fixed top-0 left-0 right-0 bg-black/80 backdrop-blur-sm z-40 p-6">
-        <div className="max-w-7xl mx-auto flex justify-between items-center">
-          <div>
-            <h2 className="text-2xl font-bold mb-2">비슷한 사진 중에서 골라보세요</h2>
-            <p className="text-gray-400">
-              총 1,247장 중 처음 50장만 보여드립니다
-            </p>
-          </div>
-          <div className="text-right">
-            <div className="text-3xl font-mono text-yellow-400">
-              {formatTime(timeSpent)}
-            </div>
-            <div className="text-sm text-gray-400">
-              선택한 사진: {selectedPhotos.size}장
-            </div>
-          </div>
+      <div className="sticky top-0 bg-black/90 backdrop-blur-sm z-40 p-6">
+        <div className="max-w-7xl mx-auto">
+          <motion.h2 
+            className="text-3xl md:text-4xl font-bold text-center mb-2"
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+          >
+            1,247장의 결혼식 사진 중에서
+          </motion.h2>
+          <motion.p 
+            className="text-xl md:text-2xl text-center text-gray-300"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.3, duration: 0.6 }}
+          >
+            베스트 사진 47장을 골라보세요
+          </motion.p>
+          {selectedPhotos.size > 0 && (
+            <motion.div
+              className="text-center mt-4"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+            >
+              <span className="text-yellow-400 text-lg">선택한 사진: {selectedPhotos.size}장</span>
+            </motion.div>
+          )}
         </div>
       </div>
       
-      {/* Photo Grid */}
-      <div className="mt-32 grid grid-cols-5 md:grid-cols-10 gap-2 max-w-7xl mx-auto">
-        {displayPhotos.map((photo) => (
-          <motion.div
-            key={photo.id}
-            className={`relative aspect-[3/4] rounded cursor-pointer overflow-hidden
-                      ${selectedPhotos.has(photo.id) ? 'ring-2 ring-yellow-400' : ''}`}
-            onClick={() => handlePhotoClick(photo.id)}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: Math.random() * 0.5 }}
-          >
-            <div className={`w-full h-full bg-gradient-to-br ${photo.gradient} 
-                          flex items-center justify-center`}>
-              <span className="text-4xl opacity-50">{photo.icon}</span>
+      {/* Scrollable Photo Container */}
+      <div 
+        ref={scrollRef}
+        className="relative h-[70vh] overflow-y-auto px-8 pb-8"
+        style={{ scrollbarWidth: 'thin' }}
+      >
+        {/* Similar photos grouped together */}
+        {Object.values(groupedPhotos).map((group, groupIndex) => (
+          <div key={groupIndex} className="mb-12">
+            <div className="text-sm text-gray-500 mb-3 sticky top-0 bg-black/80 backdrop-blur-sm py-2">
+              {groupIndex === 0 && "👰 신부 입장"}
+              {groupIndex === 5 && "💐 부케 토스"}
+              {groupIndex === 10 && "🎂 케이크 커팅"}
+              {groupIndex === 15 && "💃 첫 춤"}
+              {groupIndex === 20 && "📸 단체 사진"}
+              {groupIndex === 25 && "🎉 축하 인사"}
+              {groupIndex === 30 && "🍾 건배"}
+              {groupIndex > 30 && "📷 기타 순간들..."}
             </div>
-            {selectedPhotos.has(photo.id) && (
-              <motion.div
-                className="absolute inset-0 bg-yellow-400/20"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-              />
-            )}
-            
-            {/* Similar photo indicator */}
-            {photo.category === photos[displayPhotos.indexOf(photo) + 1]?.category && (
-              <div className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" 
-                   title="비슷한 사진" />
-            )}
-          </motion.div>
+            <div className="grid grid-cols-5 md:grid-cols-10 gap-2">
+              {group.map((photo, photoIndex) => (
+                <motion.div
+                  key={photo.id}
+                  className={`relative aspect-[3/4] rounded cursor-pointer overflow-hidden
+                            ${selectedPhotos.has(photo.id) ? 'ring-2 ring-yellow-400' : ''}`}
+                  onClick={() => handlePhotoClick(photo.id)}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-100px" }}
+                  transition={{ delay: photoIndex * 0.02 }}
+                >
+                  <div className={`w-full h-full bg-gradient-to-br ${photo.gradient} 
+                                flex items-center justify-center relative`}>
+                    <span className="text-2xl md:text-3xl opacity-50">{photo.icon}</span>
+                    {photoIndex > 0 && photoIndex < 4 && (
+                      <div className="absolute inset-0 bg-red-500/10" />
+                    )}
+                  </div>
+                  {selectedPhotos.has(photo.id) && (
+                    <motion.div
+                      className="absolute inset-0 bg-yellow-400/20"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                    />
+                  )}
+                  
+                  {/* Similar photo badge */}
+                  {photoIndex > 0 && photoIndex < 4 && (
+                    <div className="absolute top-1 right-1 px-1 py-0.5 bg-red-500 text-white text-[10px] rounded">
+                      유사
+                    </div>
+                  )}
+                </motion.div>
+              ))}
+            </div>
+          </div>
         ))}
-      </div>
-      
-      {/* More photos indicator */}
-      <div className="text-center mt-8 text-gray-400">
-        <p className="text-lg">아직 1,197장이 더 남았습니다...</p>
-      </div>
-      
-      {/* Overwhelm Messages */}
-      <AnimatePresence>
-        {showOverwhelm && !showGiveUp && (
-          <motion.div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 
-                     flex items-center justify-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <motion.div
-              className="bg-black/80 p-8 rounded-2xl max-w-md text-center"
-              initial={{ scale: 0.8, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-            >
-              <h3 className="text-2xl font-bold mb-4 text-yellow-400">
-                10초가 지났습니다
-              </h3>
-              <p className="text-gray-300 mb-6">
-                아직 {selectedPhotos.size}장밖에 고르지 못했네요.<br />
-                이 속도라면 전체를 고르는데 <span className="text-red-400 font-bold">7시간</span>이 걸립니다.
-              </p>
-              <button
-                onClick={() => setShowOverwhelm(false)}
-                className="px-6 py-2 bg-white/20 rounded-full hover:bg-white/30 transition-colors"
-              >
-                계속 고르기
-              </button>
-            </motion.div>
-          </motion.div>
-        )}
         
-        {showGiveUp && (
+        {/* End message */}
+        <div className="text-center py-12 text-gray-400">
+          <p className="text-lg mb-2">아직 1,047장이 더 있습니다...</p>
+          <p className="text-sm">모든 사진을 확인하려면 약 2시간이 필요합니다</p>
+        </div>
+      </div>
+      
+      {/* Floating Message */}
+      <AnimatePresence>
+        {showMessage && (
           <motion.div
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 
-                     flex items-center justify-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-gradient-to-r from-purple-900/90 to-pink-900/90 backdrop-blur-sm rounded-2xl p-6 max-w-md mx-4 z-50 border border-white/10"
+            initial={{ opacity: 0, y: 100, x: "-50%" }}
+            animate={{ opacity: 1, y: 0, x: "-50%" }}
+            exit={{ opacity: 0, y: 100 }}
+            transition={{ type: "spring", damping: 25, stiffness: 300 }}
           >
-            <motion.div
-              className="bg-black/90 p-8 rounded-2xl max-w-md text-center"
-              initial={{ scale: 0.8, y: 20 }}
-              animate={{ scale: 1, y: 0 }}
-            >
-              <motion.h3 
-                className="text-3xl font-bold mb-4 text-red-400"
-                animate={{ x: [-2, 2, -2, 2, 0] }}
-                transition={{ duration: 0.3 }}
-              >
-                정말 힘드시죠?
-              </motion.h3>
-              <p className="text-gray-300 mb-6">
-                비슷한 사진들 중에서 뭘 골라야 할지 모르겠고,<br />
-                시간은 계속 흘러가고...
-              </p>
-              <p className="text-xl text-yellow-400 mb-8">
-                AI가 도와드릴게요
-              </p>
-              <button
-                onClick={onComplete}
-                className="px-8 py-3 bg-gradient-to-r from-blue-500 to-purple-500 
-                         rounded-full text-lg font-medium hover:scale-105 
-                         transition-transform duration-200"
-              >
-                AI 솔루션 보기
-              </button>
-            </motion.div>
+            <h3 className="text-xl font-bold mb-2 text-yellow-400">힘드시죠? 😓</h3>
+            <p className="text-gray-200 mb-3">
+              수백 장의 비슷한 사진 중에서 베스트를 고르는 건 정말 어려운 일입니다.
+            </p>
+            <p className="text-sm text-gray-300">
+              <span className="text-purple-400 font-medium">AI는 5분</span>만에 모든 사진을 분석하고
+              <span className="text-pink-400 font-medium"> 최고의 47장</span>을 선별합니다.
+            </p>
           </motion.div>
         )}
       </AnimatePresence>
