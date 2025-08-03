@@ -10,13 +10,13 @@ export const ANIMATION_TIMINGS = {
   
   // Photo Cloud animations
   PHOTO_CLOUD: {
-    APPEAR_START: 0.1,
-    APPEAR_END: 0.3,
-    SCATTER_START: 0.3,
-    SCATTER_END: 0.5,
-    GROUP_START: 0.5,
-    GROUP_END: 0.8,
-    ORGANIZE_START: 0.8,
+    APPEAR_START: 0.05,     // 더 빠른 시작
+    APPEAR_END: 0.25,       // cascade 효과
+    SCATTER_START: 0.25,
+    SCATTER_END: 0.55,      // 매우 긴 혼란 구간 - 정리의 어려움 강조
+    GROUP_START: 0.75,      // 훨씬 늦게 그룹화 시작
+    GROUP_END: 0.85,        // 짧은 그룹화 과정
+    ORGANIZE_START: 0.85,
     ORGANIZE_END: 1.0,
   },
   
@@ -24,25 +24,25 @@ export const ANIMATION_TIMINGS = {
   SOLUTION: {
     BLURRY: {
       FADE_IN: [0.55, 0.58],
-      FADE_OUT: [0.62, 0.65],
-      MOVE_OUT: [0.6, 0.65],
+      FADE_OUT: [0.62, 0.66],  // Simplified fade out
       X_MARK_APPEAR: [0.6, 0.62],
     },
     DUPLICATES: {
-      FADE_IN: [0.65, 0.68],
-      GROUP: [0.68, 0.72],
-      SELECT: [0.72, 0.75],
-      FADE_OUT_SEQUENCE: [0.65, 0.68, 0.72, 0.75, 0.76, 0.78],
+      FADE_IN: [0.67, 0.70],  // Start after Step 1 ends
+      GROUP: [0.70, 0.74],
+      SELECT: [0.74, 0.77],
+      FADE_OUT: [0.79, 0.82],  // Fade out before Step 3
     },
     SELECTED: {
-      FADE_IN: [0.77, 0.79],
-      ARRANGE: [0.79, 0.82],
+      FADE_IN: [0.83, 0.86],  // Start after Step 2 ends
+      ARRANGE: [0.86, 0.90],
+      FADE_OUT: [0.95, 0.98],  // Fade out at the end
     },
     UI_ELEMENTS: {
-      STEP1_OPACITY: [0.55, 0.58, 0.63, 0.65],
-      STEP2_OPACITY: [0.65, 0.68, 0.73, 0.74],
-      STEP3_OPACITY: [0.76, 0.78, 0.85, 0.87],
-      BACKGROUND_OPACITY: [0.55, 0.6, 0.9, 0.95],
+      STEP1_OPACITY: [0.55, 0.58, 0.63, 0.66],
+      STEP2_OPACITY: [0.67, 0.70, 0.77, 0.80],
+      STEP3_OPACITY: [0.83, 0.86, 0.92, 0.95],
+      BACKGROUND_OPACITY: [0.55, 0.6, 0.95, 1.0],
     },
   },
 };
@@ -67,8 +67,8 @@ export const ANIMATION_DURATIONS = {
 
 // Photo counts
 export const PHOTO_COUNTS = {
-  DESKTOP: 150,
-  MOBILE: 80,
+  DESKTOP: 200,  // 더 많은 사진으로 압도감 증대
+  MOBILE: 100,   // 모바일도 더 많이
   SOLUTION_BLURRY: 30,
   SOLUTION_DUPLICATES: 50,
   SOLUTION_SELECTED: 15,
@@ -95,9 +95,9 @@ export const DIMENSIONS = {
 
 // Animation physics
 export const ANIMATION_PHYSICS = {
-  SCATTER_RANGE: 800,
-  Y_SCATTER_RANGE: 400,
-  ROTATION_RANGE: 30,
+  SCATTER_RANGE: 1000,     // 더 넓은 분산
+  Y_SCATTER_RANGE: 600,    // 더 큰 수직 분산
+  ROTATION_RANGE: 45,      // 더 큰 회전 각도
   SCALE_FACTORS: {
     SHRINK: 0.5,
     SELECTED: 1.2,
@@ -106,5 +106,6 @@ export const ANIMATION_PHYSICS = {
     FINAL_MAX: 0.95,
   },
   Y_OFFSET_MULTIPLIER: 2,
-  Y_OFFSET_BASE: -300,
+  Y_OFFSET_BASE: -400,     // 더 높은 시작점
+  CASCADE_GRAVITY: 1.2,    // cascade 중력 효과
 };

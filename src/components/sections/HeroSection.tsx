@@ -16,8 +16,9 @@ export default function HeroSection({ scrollYProgress }: HeroSectionProps) {
       <motion.div 
         className={`relative z-${LAYOUT.Z_INDEX.CONTENT} text-center ${LAYOUT.SPACING.MAX_WIDTH_CONTENT} mx-auto ${LAYOUT.SPACING.SECTION_PADDING}`}
         style={{
-          y: useTransform(scrollYProgress, [SECTION_TRANSITION.FADE_OUT_START, SECTION_TRANSITION.FADE_OUT_END], [0, -100]),
-          opacity: useTransform(scrollYProgress, [SECTION_TRANSITION.OPACITY_START, SECTION_TRANSITION.OPACITY_END], [1, 0])
+          y: useTransform(scrollYProgress, [0.08, 0.15], [0, -150]),
+          opacity: useTransform(scrollYProgress, [0, 0.08, 0.12], [1, 1, 0]),
+          scale: useTransform(scrollYProgress, [0, 0.1], [1, 0.95])
         }}
       >
         {/* 빠르게 연결된 메시지 */}
@@ -65,13 +66,42 @@ export default function HeroSection({ scrollYProgress }: HeroSectionProps) {
       <motion.div 
         className={`absolute inset-0 z-${LAYOUT.Z_INDEX.BACKGROUND}`}
         style={{
-          scale: useTransform(scrollYProgress, [0, 0.2], [1, 1.05]),
-          opacity: useTransform(scrollYProgress, [0, 0.2], [0.3, 0])
+          scale: useTransform(scrollYProgress, [0, 0.1], [1, 1.05]),
+          opacity: useTransform(scrollYProgress, [0, 0.08], [0.2, 0.1]),
+          filter: useTransform(scrollYProgress, [0, 0.08], ['blur(0px)', 'blur(5px)'])
         }}
       >
-        <div className="w-full h-full bg-gradient-to-b from-gray-900 to-black">
-          {/* 실제 이미지로 교체 필요 - 테이블 위의 노트북과 웨딩 앨범 */}
+        <div className="w-full h-full bg-gradient-radial from-gray-900/50 via-black/70 to-black">
+          {/* 노트북 화면의 사진들이 보이는 듯한 효과 */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 opacity-10">
+            <div className="grid grid-cols-3 gap-2 p-4">
+              {Array.from({ length: 9 }, (_, i) => (
+                <div key={i} className="aspect-[3/4] bg-gray-800 rounded" />
+              ))}
+            </div>
+          </div>
         </div>
+      </motion.div>
+
+      {/* 스크롤 인디케이터 */}
+      <motion.div
+        className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
+        style={{
+          opacity: useTransform(scrollYProgress, [0, 0.05], [1, 0])
+        }}
+      >
+        <span className="text-sm text-gray-400">스크롤하세요</span>
+        <motion.div 
+          className="w-6 h-10 border-2 border-gray-400 rounded-full p-1"
+          animate={{ opacity: [0.5, 1, 0.5] }}
+          transition={{ duration: 2, repeat: Infinity }}
+        >
+          <motion.div 
+            className="w-1 h-2 bg-gray-400 rounded-full mx-auto"
+            animate={{ y: [0, 16, 0] }}
+            transition={{ duration: 2, repeat: Infinity }}
+          />
+        </motion.div>
       </motion.div>
     </section>
   );

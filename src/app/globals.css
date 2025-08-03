@@ -137,3 +137,20 @@
     transform: translateX(2px);
   }
 }
+
+/* GPU 가속을 위한 글로벌 설정 */
+.will-change-transform {
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* 네온 글로우 효과 */
+.shadow-glow {
+  filter: drop-shadow(0 0 20px rgba(250, 204, 21, 0.5));
+}
+
+/* 배경 그라디언트 */
+.bg-gradient-radial {
+  background-image: radial-gradient(var(--tw-gradient-stops));
+}

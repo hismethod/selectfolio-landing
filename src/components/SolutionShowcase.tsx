@@ -27,38 +27,19 @@ function PhotoMiniature({ index, category, scrollProgress }: PhotoMiniatureProps
   const timing = SOLUTION[category.toUpperCase() as keyof typeof SOLUTION] as any;
 
   if (category === "blurry") {
-    // 흐린 사진들 - 빨간 X표시와 함께 사라짐
+    // 흐린 사진들 - 빨간 X표시와 함께 fade out만 (움직임 없음)
     const opacity = useTransform(
       scrollProgress,
       [...timing.FADE_IN, ...timing.FADE_OUT],
       [0, 1, 1, 0]
     );
 
-    const scale = useTransform(
-      scrollProgress,
-      timing.MOVE_OUT,
-      [1, ANIMATION_PHYSICS.SCALE_FACTORS.SHRINK]
-    );
-
-    const x = useTransform(
-      scrollProgress,
-      timing.MOVE_OUT,
-      [randomValues.x, randomValues.x * ANIMATION_PHYSICS.Y_OFFSET_MULTIPLIER]
-    );
-
-    const y = useTransform(
-      scrollProgress,
-      timing.MOVE_OUT,
-      [randomValues.y, randomValues.y * ANIMATION_PHYSICS.Y_OFFSET_MULTIPLIER + ANIMATION_PHYSICS.Y_OFFSET_BASE]
-    );
-
     return (
       <motion.div
         className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
         style={{
-          x,
-          y,
-          scale,
+          x: randomValues.x,
+          y: randomValues.y,
           opacity,
           rotate: randomValues.rotation,
         }}
@@ -106,17 +87,17 @@ function PhotoMiniature({ index, category, scrollProgress }: PhotoMiniatureProps
       [1, isSelected ? ANIMATION_PHYSICS.SCALE_FACTORS.SELECTED : ANIMATION_PHYSICS.SCALE_FACTORS.UNSELECTED]
     );
 
-    // Stage 3에서 사라지도록 추가 타이밍
+    // Stage 2에서만 표시되고 Stage 3 전에 사라짐
     const opacity = isSelected
       ? useTransform(
           scrollProgress,
-          timing.FADE_OUT_SEQUENCE,
-          [0, 1, 1, 1, 1, 0]
+          [...timing.FADE_IN, ...timing.FADE_OUT],
+          [0, 1, 1, 0]
         )
       : useTransform(
           scrollProgress,
-          timing.FADE_OUT_SEQUENCE,
-          [0, 1, 1, 0.3, 0.3, 0]
+          [...timing.FADE_IN, [0.75, 0.77], ...timing.FADE_OUT],
+          [0, 1, 0.3, 0]
         );
 
     const zIndex = isSelected ? 10 : 5 - inGroupIndex;
@@ -151,8 +132,12 @@ function PhotoMiniature({ index, category, scrollProgress }: PhotoMiniatureProps
   }
 
   if (category === "selected") {
-    // 최종 선택된 사진들 - 수평 정렬
-    const horizontalX = DIMENSIONS.SELECTED_BASE_X + (index % PHOTO_COUNTS.SOLUTION_SELECTED) * DIMENSIONS.SELECTED_SPACING;
+    // 최종 선택된 사진들 - 중앙 기준 수평 정렬 (BestCut)
+    const totalPhotos = PHOTO_COUNTS.SOLUTION_SELECTED;
+    const spacing = 120;
+    const totalWidth = (totalPhotos - 1) * spacing;
+    const startX = -totalWidth / 2;
+    const horizontalX = startX + index * spacing;
     
     const x = useTransform(
       scrollProgress,
@@ -174,8 +159,8 @@ function PhotoMiniature({ index, category, scrollProgress }: PhotoMiniatureProps
 
     const opacity = useTransform(
       scrollProgress,
-      timing.FADE_IN,
-      [0, 1]
+      [...timing.FADE_IN, ...timing.FADE_OUT],
+      [0, 1, 1, 0]
     );
 
     return (
@@ -221,48 +206,46 @@ export default function SolutionShowcase({ scrollProgress }: SolutionShowcasePro
         }}
       />
 
-      {/* Step 1: 흐린 사진 제거 */}
+      {/* Step 1: 흐린 사진 제거 - 상단 중앙 */}
       <motion.div
-        className="absolute left-10 top-1/4 z-20"
+        className="absolute left-1/2 top-10 -translate-x-1/2 z-20 text-center"
         style={{ opacity: step1Opacity }}
       >
-        <div className="flex items-center gap-4 mb-2">
-          <div className="w-12 h-12 rounded-full bg-purple-500/20 flex items-center justify-center">
-            <span className="text-purple-400 font-bold">1</span>
+        <div className="flex items-center gap-3 mb-1 justify-center">
+          <div className="w-8 h-8 rounded-full flex items-center justify-center">
+            <span className="text-purple-400 font-medium">1</span>
           </div>
-          <h3 className="text-2xl font-light text-white">흐릿하거나 눈 감은 사진 자동 제거</h3>
+          <h3 className="text-lg font-light text-white">흐릿하거나 눈 감은 사진 자동 제거</h3>
         </div>
-        <p className="text-gray-400 ml-16">AI가 기술적으로 문제있는 사진들을 먼저 걸러냅니다</p>
+        <p className="text-sm text-gray-400">AI가 기술적으로 문제있는 사진들을 먼저 걸러냅니다</p>
       </motion.div>
 
-      {/* Step 2: 유사 사진 그룹화 */}
+      {/* Step 2: 유사 사진 그룹화 - 상단 중앙 */}
       <motion.div
-        className="absolute right-10 top-1/2 text-right z-20"
+        className="absolute left-1/2 top-10 -translate-x-1/2 z-20 text-center"
         style={{ opacity: step2Opacity }}
       >
-        <div className="flex items-center gap-4 mb-2 justify-end">
-          <h3 className="text-2xl font-light text-white">비슷한 구도의 사진들을 그룹으로 정리</h3>
-          <div className="w-12 h-12 rounded-full bg-pink-500/20 flex items-center justify-center">
-            <span className="text-pink-400 font-bold">2</span>
+        <div className="flex items-center gap-3 mb-1 justify-center">
+          <div className="w-8 h-8 rounded-full flex items-center justify-center">
+            <span className="text-pink-400 font-medium">2</span>
           </div>
+          <h3 className="text-lg font-light text-white">비슷한 구도의 사진들을 그룹으로 정리</h3>
         </div>
-        <p className="text-gray-400 mr-16">같은 순간의 여러 컷 중 최고의 한 장만 선별합니다</p>
+        <p className="text-sm text-gray-400">같은 순간의 여러 컷 중 최고의 한 장만 선별합니다</p>
       </motion.div>
 
-      {/* Step 3: 최종 선별 */}
+      {/* Step 3: 최종 선별 - 상단 중앙 */}
       <motion.div
-        className="absolute left-1/2 bottom-1/4 transform -translate-x-1/2 text-center z-20"
+        className="absolute left-1/2 top-10 -translate-x-1/2 z-20 text-center"
         style={{ opacity: step3Opacity }}
       >
-        <div className="flex items-center gap-4 mb-4 justify-center">
-          <div className="w-12 h-12 rounded-full bg-purple-500/20 flex items-center justify-center">
-            <span className="text-purple-400 font-bold">3</span>
+        <div className="flex items-center gap-3 mb-1 justify-center">
+          <div className="w-8 h-8 rounded-full flex items-center justify-center">
+            <span className="text-purple-400 font-medium">3</span>
           </div>
-          <h3 className="text-2xl font-light text-white">앨범에 들어갈 최종 사진 추천</h3>
+          <h3 className="text-lg font-light text-white">앨범에 들어갈 최종 사진 추천</h3>
         </div>
-        <p className="text-gray-400 max-w-md mx-auto">
-          구성과 감정, 스토리를 고려한 완벽한 셀렉션
-        </p>
+        <p className="text-sm text-gray-400">구성과 감정, 스토리를 고려한 완벽한 셀렉션</p>
       </motion.div>
 
       {/* 사진 애니메이션들 */}
