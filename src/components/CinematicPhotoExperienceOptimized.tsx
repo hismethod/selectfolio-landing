@@ -36,6 +36,17 @@ const generateBasePhotos = (count: number) => {
     // 더 자연스러운 분포를 위한 시드 기반 랜덤
     const seed = i * 1337;
     const random = ((seed * 9301 + 49297) % 233280) / 233280;
+    const random2 = ((seed * 12345 + 67890) % 233280) / 233280;
+    const random3 = ((seed * 54321 + 98765) % 233280) / 233280;
+    
+    // 더 정돈된 형태의 분포 - 그리드 기반 + 약간의 랜덤
+    const gridSize = 8; // 8x8 기본 그리드
+    const gridX = (i % gridSize - gridSize / 2) * 150;
+    const gridY = (Math.floor(i / gridSize) % gridSize - gridSize / 2) * 150;
+    
+    // 그리드 위치에 약간의 랜덤 오프셋 추가
+    const offsetX = (random - 0.5) * 60;
+    const offsetY = (random2 - 0.5) * 60;
     
     return {
       id: `photo-${i}`,
@@ -45,11 +56,11 @@ const generateBasePhotos = (count: number) => {
       isDuplicate: i % 5 < 3 && i % 3 !== 0,
       duplicateGroupId: i % 5 < 3 && i % 3 !== 0 ? Math.floor(i / 5) : undefined,
       isBestCut: i % 10 === 1 && i % 3 !== 0, // 10장의 베스트컷
-      // InteractiveSolutionDemo처럼 위치 정보 추가
-      initialX: (random - 0.5) * 1200,
-      initialY: ((((i * 12345) % 233280) / 233280) - 0.5) * 800,
-      initialRotate: (random - 0.5) * 45,
-      initialScale: 0.6 + random * 0.4,
+      // 정돈된 그리드 + 약간의 랜덤
+      initialX: gridX + offsetX,
+      initialY: gridY + offsetY,
+      initialRotate: (random - 0.5) * 20,
+      initialScale: 0.8 + random * 0.3,
     };
   });
 };
@@ -89,13 +100,17 @@ const PhotoItem = memo(({
   const isBest = bestPhotos.some(p => p.id === photo.id);
   const isRemoved = removedPhotos.has(photo.id);
   
-  // 그리드 위치 계산 (화면을 꾽 채우는 그리드)
-  const gridCols = 16;
+  // 화면 크기 기반 그리드 위치 계산
+  const cellSize = 80;
+  const windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1920;
+  const windowHeight = typeof window !== 'undefined' ? window.innerHeight : 1080;
+  const gridCols = Math.ceil(windowWidth / cellSize);
   const row = Math.floor(index / gridCols);
   const col = index % gridCols;
-  const cellSize = 70;
-  const gridX = (col - (gridCols - 1) / 2) * cellSize;
-  const gridY = (row - Math.floor(totalPhotos / gridCols / 2)) * cellSize;
+  
+  // 화면 좌상단부터 시작하는 좌표
+  const gridX = col * cellSize - windowWidth / 2;
+  const gridY = row * cellSize - windowHeight / 2;
   
   // 위치 계산
   let x = 0;
@@ -112,39 +127,63 @@ const PhotoItem = memo(({
     rotate = 0;
     opacity = 1;
   } else if (currentStep === 1) {
-    // AI 시작 - 사진들이 흩어지기 시작
+    // AI 시작 - 사진들이 자연스럽게 흩어짐
     x = photo.initialX;
     y = photo.initialY;
     rotate = photo.initialRotate;
-    scale = photo.initialScale;
-    opacity = 0.9;
-  } else if (currentStep === 2) {
-    // 품질 검사 중 - 조금 정리되기 시작
-    x = photo.initialX * 0.8;
-    y = photo.initialY * 0.8;
-    rotate = photo.initialRotate * 0.5;
     scale = photo.initialScale * 0.9;
-    opacity = 0.8;
+    opacity = 0.85;
+  } else if (currentStep === 2) {
+    // 품질 검사 중 - 사진들이 움직이며 분류됨
+    const qualityOffset = photo.isBlurry ? 50 : 0;
+    x = photo.initialX * 0.9 + qualityOffset;
+    y = photo.initialY * 0.9;
+    rotate = photo.initialRotate * 0.7;
+    scale = photo.initialScale * 0.85;
+    opacity = photo.isBlurry ? 0.5 : 0.8;
   } else if (currentStep === 3) {
-    // 중복 제거 - 다시 그리드로 정렬
-    const reducedCols = 12;
-    const reducedRow = Math.floor(index / reducedCols);
-    const reducedCol = index % reducedCols;
-    const reducedSpacing = 85;
-    x = (reducedCol - (reducedCols - 1) / 2) * reducedSpacing;
-    y = (reducedRow - Math.floor(totalPhotos / reducedCols / 2)) * reducedSpacing;
-    scale = 0.8;
-    rotate = 0;
+    // 중복 제거 - 더 정돈된 그룹핑
+    if (photo.duplicateGroupId !== undefined) {
+      // 중복 그룹별로 세로 줄로 정렬
+      const groupCols = 5;
+      const groupCol = photo.duplicateGroupId % groupCols;
+      const groupRow = Math.floor(photo.duplicateGroupId / groupCols);
+      x = (groupCol - 2) * 250 + (index % 3) * 70;
+      y = (groupRow - 1) * 200 + (Math.floor(index / 3) % 3) * 70;
+      scale = 0.65;
+      rotate = 0;
+    } else {
+      // 비 중복 사진들은 중앙에 그리드로
+      const nonDupIndex = index % 30; // 30개씩 반복
+      const centerCols = 6;
+      const centerRow = Math.floor(nonDupIndex / centerCols);
+      const centerCol = nonDupIndex % centerCols;
+      x = (centerCol - 2.5) * 100;
+      y = (centerRow - 2) * 100;
+      scale = 0.8;
+      rotate = 0;
+    }
   } else if (currentStep >= 4 && isBest) {
-    // 최종 상태 - 베스트 사진만 중앙에 크게
+    // 최종 상태 - 베스트 사진 수평 그리드
     const bestIndex = bestPhotos.findIndex(p => p.id === photo.id);
-    const bestCols = 5;
-    const bestRow = Math.floor(bestIndex / bestCols);
-    const bestCol = bestIndex % bestCols;
-    const spacing = 150;
-    x = (bestCol - (bestCols - 1) / 2) * spacing;
-    y = (bestRow - 0.5) * spacing;
-    scale = 1.5;
+    const bestCount = bestPhotos.length;
+    
+    // 수평 그리드 배치
+    if (bestCount <= 5) {
+      // 5개 이하면 한 줄로
+      x = (bestIndex - (bestCount - 1) / 2) * 180;
+      y = 0;
+      scale = 1.5;
+    } else {
+      // 6개 이상이면 2줄로
+      const cols = 5;
+      const row = Math.floor(bestIndex / cols);
+      const col = bestIndex % cols;
+      const actualCols = Math.min(bestCount - row * cols, cols);
+      x = (col - (actualCols - 1) / 2) * 160;
+      y = (row - 0.5) * 180;
+      scale = 1.3;
+    }
     rotate = 0;
   }
   
@@ -162,24 +201,26 @@ const PhotoItem = memo(({
           type: "spring",
           stiffness: 50,
           damping: 20,
-          delay: index * 0.002,
+          delay: index * 0.0005,
           mass: 0.8
         }
       }}
       exit={{ opacity: 0, scale: 0 }}
-      className="absolute left-1/2 top-1/2"
+      className="absolute"
       style={{ 
-        width: 65,
-        height: 91,
-        marginLeft: -32.5,
-        marginTop: -45.5,
+        width: currentStep === 0 ? cellSize : 65,
+        height: currentStep === 0 ? cellSize : 91,
+        left: '50%',
+        top: '50%',
+        marginLeft: currentStep === 0 ? -cellSize / 2 : -32.5,
+        marginTop: currentStep === 0 ? -cellSize / 2 : -45.5,
         zIndex: isBest && currentStep >= 4 ? 20 : 10
       }}
     >
-      <div className={`w-full h-full rounded-lg overflow-hidden bg-gradient-to-br ${photo.gradient} 
-                      flex items-center justify-center transform-gpu shadow-lg
+      <div className={`w-full h-full ${currentStep === 0 ? '' : 'rounded-lg'} overflow-hidden bg-gradient-to-br ${photo.gradient} 
+                      flex items-center justify-center transform-gpu ${currentStep === 0 ? '' : 'shadow-lg'}
                       ${isBest && currentStep >= 4 ? 'ring-4 ring-yellow-400 shadow-2xl shadow-yellow-400/50' : ''}`}>
-        <span className="text-2xl opacity-80">{photo.icon}</span>
+        <span className={`${currentStep === 0 ? 'text-xl' : 'text-2xl'} opacity-80`}>{photo.icon}</span>
       </div>
       
       {/* 제거 표시 */}
@@ -227,13 +268,38 @@ export default function CinematicPhotoExperienceOptimized({ scrollProgress }: Ci
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // 실제 사진 데이터 - 화면을 꾽 채울 많은 사진
-  const photos = useMemo(() => generateBasePhotos(isMobile ? 150 : 300), [isMobile]);
-  const bestPhotos = useMemo(() => photos.filter(p => p.isBestCut), [photos]);
+  // 화면 크기 계산
+  const [windowSize, setWindowSize] = useState({ width: 0, height: 0 });
   
-  // 그리드 설정
-  const gridCols = isMobile ? 8 : 16;
-  const gridRows = Math.ceil(photos.length / gridCols);
+  useEffect(() => {
+    const updateSize = () => {
+      setWindowSize({ width: window.innerWidth, height: window.innerHeight });
+    };
+    updateSize();
+    window.addEventListener('resize', updateSize);
+    return () => window.removeEventListener('resize', updateSize);
+  }, []);
+  
+  // 그리드 설정 - 화면을 완전히 채우기
+  const cellSize = isMobile ? 60 : 80; // 각 사진의 크기
+  const gridCols = Math.ceil(windowSize.width / cellSize);
+  const gridRows = Math.ceil(windowSize.height / cellSize) + 20; // 스크롤을 위해 추가 행
+  const totalPhotos = gridCols * gridRows;
+  
+  // 사진 데이터 생성
+  const allPhotos = useMemo(() => generateBasePhotos(totalPhotos), [totalPhotos]);
+  
+  // 성능 최적화: 그리드 스크롤 후에는 사진 수를 줄임
+  const photos = useMemo(() => {
+    if (currentStep === 0) {
+      return allPhotos; // 그리드에서는 모든 사진 사용
+    } else {
+      // 대각선 및 이후 단계에서는 200개만 사용 (충분히 많아 보임)
+      return allPhotos.slice(0, isMobile ? 120 : 200);
+    }
+  }, [allPhotos, currentStep, isMobile]);
+  
+  const bestPhotos = useMemo(() => photos.filter(p => p.isBestCut), [photos]);
   
   // 가상의 총 사진 수 (표시용)
   const virtualPhotoCount = 1200;
@@ -359,7 +425,7 @@ export default function CinematicPhotoExperienceOptimized({ scrollProgress }: Ci
   // 그리드 스크롤 효과 - 사진들이 위로 스크롤
   const gridScrollY = useTransform(scrollProgress, 
     [0, SCROLL_SECTIONS.GRID_SCROLL.end],
-    [800, -(gridRows * 70 - 800)] // 아래에서 위로 스크롤
+    [windowSize.height, -(gridRows * cellSize - windowSize.height * 2)] // 아래에서 위로 스크롤
   );
   
   // 텍스트 투명도 - 그리드 스크롤 중에만 표시
@@ -383,18 +449,25 @@ export default function CinematicPhotoExperienceOptimized({ scrollProgress }: Ci
         >
           <div className="relative w-full h-full flex items-center justify-center">
             <AnimatePresence>
-              {activePhotos.map((photo, index) => (
-                <PhotoItem
-                  key={photo.id}
-                  photo={photo}
-                  index={index}
-                  totalPhotos={activePhotos.length}
-                  currentStep={currentStep}
-                  removedPhotos={removedPhotos}
-                  bestPhotos={bestPhotos}
-                  scrollProgressValue={scrollProgressValue}
-                />
-              ))}
+              {activePhotos.map((photo, index) => {
+                // 그리드 스크롤 중에는 모든 사진, 이후에는 제한된 사진만 렌더
+                if (currentStep > 0 && index >= (isMobile ? 120 : 200)) {
+                  return null;
+                }
+                
+                return (
+                  <PhotoItem
+                    key={photo.id}
+                    photo={photo}
+                    index={index}
+                    totalPhotos={currentStep === 0 ? activePhotos.length : Math.min(activePhotos.length, isMobile ? 120 : 200)}
+                    currentStep={currentStep}
+                    removedPhotos={removedPhotos}
+                    bestPhotos={bestPhotos}
+                    scrollProgressValue={scrollProgressValue}
+                  />
+                );
+              })}
             </AnimatePresence>
           </div>
         </motion.div>
