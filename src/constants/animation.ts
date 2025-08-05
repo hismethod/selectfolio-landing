@@ -10,14 +10,14 @@ export const ANIMATION_TIMINGS = {
   
   // Photo Cloud animations
   PHOTO_CLOUD: {
-    APPEAR_START: 0.05,     // 더 빠른 시작
-    APPEAR_END: 0.25,       // cascade 효과
-    SCATTER_START: 0.25,
-    SCATTER_END: 0.55,      // 매우 긴 혼란 구간 - 정리의 어려움 강조
-    GROUP_START: 0.75,      // 훨씬 늦게 그룹화 시작
-    GROUP_END: 0.85,        // 짧은 그룹화 과정
-    ORGANIZE_START: 0.85,
-    ORGANIZE_END: 1.0,
+    APPEAR_START: 0.0,      // 바로 시작 - 그리드로 화면 가듍 채움
+    APPEAR_END: 0.1,        // 그리드 표시 완료
+    SCATTER_START: 0.2,     // 흩어지기 시작
+    SCATTER_END: 0.4,       // 최대 혼란
+    GROUP_START: 0.5,       // 중복 제거 시작
+    GROUP_END: 0.7,         // 중복 제거 완료
+    ORGANIZE_START: 0.8,    // 베스트컷 정렬
+    ORGANIZE_END: 1.0,      // 최종 완료
   },
   
   // Solution showcase stages
@@ -67,8 +67,8 @@ export const ANIMATION_DURATIONS = {
 
 // Photo counts
 export const PHOTO_COUNTS = {
-  DESKTOP: 200,  // 더 많은 사진으로 압도감 증대
-  MOBILE: 100,   // 모바일도 더 많이
+  DESKTOP: 210,  // 14x15 그리드
+  MOBILE: 96,    // 8x12 그리드
   SOLUTION_BLURRY: 30,
   SOLUTION_DUPLICATES: 50,
   SOLUTION_SELECTED: 15,

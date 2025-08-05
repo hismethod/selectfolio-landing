@@ -2,14 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, useScroll } from "framer-motion";
-import InteractivePhotoDemo from "@/components/InteractivePhotoDemo";
-import BeforeAfterShowcase from "@/components/BeforeAfterShowcase";
+import CinematicPhotoExperienceOptimized from "@/components/CinematicPhotoExperienceOptimized";
 import ValuePropositionSection from "@/components/sections/ValuePropositionSection";
 import CTASection from "@/components/sections/CTASection";
 import { ANIMATION_DURATIONS } from "@/constants/animation";
 
 export default function Home() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const experienceRef = useRef<HTMLElement>(null);
   const [currentSection, setCurrentSection] = useState(0);
   
   const { scrollYProgress } = useScroll({
@@ -20,8 +20,8 @@ export default function Home() {
   // Track current section based on scroll
   useEffect(() => {
     const unsubscribe = scrollYProgress.on("change", (value) => {
-      const section = Math.floor(value * 5); // 5 sections
-      setCurrentSection(Math.min(section, 4));
+      const section = Math.floor(value * 4); // 4 sections total
+      setCurrentSection(Math.min(section, 3));
     });
     
     return () => unsubscribe();
@@ -47,8 +47,8 @@ export default function Home() {
     <div ref={containerRef} className="relative bg-black text-white">
       
       {/* Section Dots */}
-      <div className="fixed right-8 top-1/2 -translate-y-1/2 z-50 flex flex-col gap-4 md:flex hidden">
-        {[0, 1, 2, 3, 4].map((index) => (
+      <div className="fixed right-8 top-1/2 -translate-y-1/2 z-50 md:flex flex-col gap-4 hidden">
+        {[0, 1, 2, 3].map((index) => (
           <button
             key={index}
             onClick={() => {
@@ -119,25 +119,17 @@ export default function Home() {
         </div>
       </section>
       
-      {/* Section 2: Interactive Problem Demo */}
-      <section className="relative">
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: ANIMATION_DURATIONS.FADE_IN_FAST }}
-          className="h-full"
-        >
-          <InteractivePhotoDemo />
-        </motion.div>
+      {/* Section 2: Cinematic Photo Experience - Problem & Solution */}
+      <section ref={experienceRef} className="relative h-[500vh]">
+        <div className="sticky top-0 h-screen overflow-hidden">
+          <CinematicPhotoExperienceOptimized scrollProgress={useScroll({
+            target: experienceRef,
+            offset: ["start start", "end end"]
+          }).scrollYProgress} />
+        </div>
       </section>
       
-      {/* Section 3: AI Solution Showcase */}
-      <section id="ai-solution-section" className="relative min-h-screen py-20">
-        <BeforeAfterShowcase />
-      </section>
-      
-      {/* Section 4: Value Proposition */}
+      {/* Section 3: Value Proposition */}
       <section className="relative min-h-screen flex items-center">
         <motion.div
           initial={{ opacity: 0 }}
@@ -150,7 +142,7 @@ export default function Home() {
         </motion.div>
       </section>
       
-      {/* Section 5: CTA */}
+      {/* Section 4: CTA */}
       <section id="cta-section" className="relative min-h-screen flex items-center">
         <motion.div
           initial={{ opacity: 0 }}

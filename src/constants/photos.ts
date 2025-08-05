@@ -65,24 +65,31 @@ export function generatePhotos(): Photo[] {
         id: `photo-${type}-${i}`,
         category: type,
         status: isBest ? "best" : isSelected ? "selected" : "initial",
-        gradient: gradients[Math.floor(Math.random() * gradients.length)],
+        gradient: gradients[i % gradients.length], // Deterministic gradient
         icon,
         // Animation properties - 화면 상단 위에서 시작
-        initialX: (Math.random() - 0.5) * (typeof window !== 'undefined' ? window.innerWidth : 1920) * 1.2,
-        initialY: -800 - Math.random() * 300, // 화면 위에서 시작
-        rotation: (Math.random() - 0.5) * 30,
-        scale: 0.6 + Math.random() * 0.4,
-        floatSpeed: 0.5 + Math.random() * 0.5,
-        cascadeDelay: photoIndex * 0.002 + Math.random() * 0.005, // 더 빠른 cascade
-        zIndex: Math.floor(Math.random() * 100)
+        initialX: ((i * 7919 + photoIndex * 1234) % 2400 - 1200), // Deterministic X
+        initialY: -800 - (i * 337 % 300), // Deterministic Y
+        rotation: ((i * 13 + photoIndex * 7) % 60 - 30), // Deterministic rotation
+        scale: 0.6 + ((i * 17 + photoIndex * 5) % 40) / 100, // Deterministic scale
+        floatSpeed: 0.5 + ((i * 23) % 50) / 100, // Deterministic float speed
+        cascadeDelay: photoIndex * 0.002 + (i % 5) * 0.001, // Deterministic cascade
+        zIndex: i % 100 // Deterministic z-index
       });
       
       photoIndex++;
     }
   });
 
-  // 랜덤하게 섞기
-  return photos.sort(() => Math.random() - 0.5);
+  // Deterministic shuffle using Fisher-Yates with seed
+  const shuffled = [...photos];
+  let seed = 12345;
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    seed = (seed * 16807) % 2147483647;
+    const j = seed % (i + 1);
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
 }
 
 // 상태별 사진 필터링

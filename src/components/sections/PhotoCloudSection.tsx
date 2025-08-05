@@ -2,7 +2,7 @@
 
 import { forwardRef } from "react";
 import { motion, MotionValue, useTransform } from "framer-motion";
-import PhotoCloud from "@/components/PhotoCloud";
+import PhotoCloudEnhanced from "@/components/PhotoCloudEnhanced";
 import { LAYOUT } from "@/constants/layout";
 
 interface PhotoCloudSectionProps {
@@ -12,10 +12,9 @@ interface PhotoCloudSectionProps {
 const PhotoCloudSection = forwardRef<HTMLElement, PhotoCloudSectionProps>(
   ({ scrollProgress }, ref) => {
     return (
-      <section ref={ref} className={`relative ${LAYOUT.SECTION_HEIGHTS.PHOTO_CLOUD}`}>
+      <div className={`relative ${LAYOUT.SECTION_HEIGHTS.PHOTO_CLOUD}`}>
         <div className={`sticky top-0 ${LAYOUT.SECTION_HEIGHTS.HERO} flex items-center justify-center overflow-hidden`}>
-          <PhotoCloud 
-            photoUrls={[]} 
+          <PhotoCloudEnhanced 
             scrollProgress={scrollProgress}
           />
           
@@ -82,7 +81,7 @@ const PhotoCloudSection = forwardRef<HTMLElement, PhotoCloudSectionProps>(
             </motion.p>
           </motion.div>
         </div>
-      </section>
+      </div>
     );
   }
 );

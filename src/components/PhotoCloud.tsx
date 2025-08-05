@@ -22,59 +22,65 @@ function PhotoItem({ src, index, scrollProgress, totalPhotos }: PhotoItemProps) 
   const randomValues = useMemo(() => {
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
     
-    // Wave 패턴으로 cascade 효과 - 물결처럼 떨어지는 효과
-    const waveColumn = index % 10; // 10개 열로 나누기
-    const waveRow = Math.floor(index / 10);
-    const waveDelay = (waveColumn * 0.02) + (waveRow * 0.03); // 열과 행에 따른 지연
-    const randomDelay = Math.random() * 0.02; // 약간의 랜덤성
+    // 그리드 기반 초기 위치 계산
+    const columns = isMobile ? 8 : 15; // 모바일 8열, 데스크탑 15열
+    const rows = Math.ceil(totalPhotos / columns);
+    const col = index % columns;
+    const row = Math.floor(index / columns);
     
-    // 중앙에서 바깥으로 퍼지는 효과
-    const centerX = 5;
-    const distanceFromCenter = Math.abs(waveColumn - centerX);
-    const spreadFactor = distanceFromCenter * 0.15;
+    // 화면을 가득 채우는 그리드 위치
+    const cellWidth = isMobile ? 100 : 120;
+    const cellHeight = isMobile ? 140 : 160;
+    const startX = -((columns - 1) * cellWidth) / 2;
+    const startY = -((rows - 1) * cellHeight) / 2;
+    
+    // 그리드 포지션 (화면을 가득 채움)
+    const gridX = startX + col * cellWidth;
+    const gridY = startY + row * cellHeight;
+    
+    // 중복 제거 시뮬레이션 - 일부 사진만 남김
+    const survives = index % 3 === 0 || index % 5 === 0 || index < 20; // 약 40%만 생존
+    const isBestCut = index % 10 === 0; // 10%가 베스트컷
     
     return {
-      xOffset: (Math.random() - 0.5) * (isMobile ? 800 : ANIMATION_PHYSICS.SCATTER_RANGE * 1.2) + 
-               (waveColumn - centerX) * 100, // 열 기반 분산
-      yOffset: -800 - Math.random() * ANIMATION_PHYSICS.Y_SCATTER_RANGE - waveRow * 50, // 더 높은 시작점
-      rotation: (Math.random() - 0.5) * (isMobile ? 60 : ANIMATION_PHYSICS.ROTATION_RANGE * 2),
-      scale: 0.5 + Math.random() * 0.7,
-      zIndex: Math.floor(Math.random() * 200), // 더 많은 레이어
-      cascadeDelay: waveDelay + randomDelay + spreadFactor * 0.1,
-      fallSpeed: 0.7 + Math.random() * 0.5,
-      wobble: Math.random() * 20 - 10, // 좌우 흔들림
+      gridX,
+      gridY,
+      scatterX: gridX + (Math.random() - 0.5) * 200, // 약간의 흩어짐
+      scatterY: gridY + (Math.random() - 0.5) * 150,
+      rotation: (Math.random() - 0.5) * 30,
+      scale: 0.8 + Math.random() * 0.3,
+      zIndex: Math.floor(Math.random() * 100),
+      survives,
+      isBestCut,
+      fadeDelay: Math.random() * 0.1,
     };
   }, [index, totalPhotos]);
 
   // 스크롤에 따른 애니메이션 값
   const { PHOTO_CLOUD } = ANIMATION_TIMINGS;
 
-  // 그룹화된 위치 계산 (모바일/데스크탑 대응)
-  const groupIndex = Math.floor(index / (totalPhotos / 3));
+  // 그룹화된 위치 계산 (최종 정리 단계)
   const isMobileDevice = typeof window !== 'undefined' && window.innerWidth < 768;
-  const groupPositions = [
-    { x: isMobileDevice ? -150 : -400, y: isMobileDevice ? -80 : -150 }, // 신부 단독
-    { x: 0, y: 0 },                                                      // 신랑신부
-    { x: isMobileDevice ? 150 : 400, y: isMobileDevice ? 80 : 150 },    // 가족 및 친구
-  ];
-  const groupPos = groupPositions[groupIndex] || groupPositions[1];
-
-  // Cascade 효과를 위한 진입 타이밍 계산 - 배경과 연속성
-  const appearStart = PHOTO_CLOUD.APPEAR_START + randomValues.cascadeDelay * 0.1;
-  const appearEnd = appearStart + 0.15; // 더 긴 진입 시간
   
-  // 좌우 흔들림 효과 추가
-  const wobbleX = useTransform(
-    scrollProgress,
-    [appearStart, appearEnd, PHOTO_CLOUD.SCATTER_END],
-    [0, randomValues.wobble, 0]
-  );
+  // 베스트컷들의 최종 위치
+  let finalX = 0;
+  let finalY = 0;
   
-  const baseX = useTransform(
+  if (randomValues.isBestCut) {
+    // 베스트컷은 중앙에 가로로 정렬
+    const bestCutIndex = Math.floor(index / 10);
+    const spacing = isMobileDevice ? 90 : 140;
+    const totalBestCuts = Math.floor(totalPhotos / 10);
+    finalX = (bestCutIndex - totalBestCuts / 2) * spacing;
+    finalY = 0;
+  }
+  
+  // X 위치 - 그리드에서 시작해서 정리
+  const x = useTransform(
     scrollProgress,
     [
-      appearStart,
-      appearEnd,
+      PHOTO_CLOUD.APPEAR_START,
+      PHOTO_CLOUD.APPEAR_END,
       PHOTO_CLOUD.SCATTER_START,
       PHOTO_CLOUD.SCATTER_END,
       PHOTO_CLOUD.GROUP_START,
@@ -82,51 +88,44 @@ function PhotoItem({ src, index, scrollProgress, totalPhotos }: PhotoItemProps) 
       PHOTO_CLOUD.ORGANIZE_START
     ],
     [
-      randomValues.xOffset * 0.8, 
-      randomValues.xOffset,
-      randomValues.xOffset * 1.2,
-      randomValues.xOffset * 0.8, 
-      randomValues.xOffset * 0.4, 
-      groupPos.x + (Math.random() - 0.5) * 50, 
-      groupPos.x
+      randomValues.gridX,
+      randomValues.gridX,
+      randomValues.scatterX,
+      randomValues.scatterX,
+      randomValues.survives ? (randomValues.isBestCut ? finalX * 0.5 : randomValues.scatterX * 0.7) : randomValues.scatterX,
+      randomValues.survives ? (randomValues.isBestCut ? finalX * 0.8 : randomValues.scatterX * 0.5) : randomValues.scatterX,
+      randomValues.isBestCut ? finalX : randomValues.scatterX * 0.3
     ]
   );
-  
-  // 최종 x 값은 base + wobble
-  const x = useTransform(() => baseX.get() + wobbleX.get());
 
-  // Y 위치 - 더 혼란스럽고 어려운 움직임
+  // Y 위치 - 그리드에서 시작해서 정리
   const y = useTransform(
     scrollProgress,
     [
-      appearStart,
-      appearStart + 0.03,
-      appearEnd,
+      PHOTO_CLOUD.APPEAR_START,
+      PHOTO_CLOUD.APPEAR_END,
       PHOTO_CLOUD.SCATTER_START,
       PHOTO_CLOUD.SCATTER_END,
-      PHOTO_CLOUD.SCATTER_END + 0.1, // 여기서 잠시 멈춤
       PHOTO_CLOUD.GROUP_START,
       PHOTO_CLOUD.GROUP_END,
       PHOTO_CLOUD.ORGANIZE_START
     ],
     [
-      randomValues.yOffset - 300, // 더 높은 곳에서 시작
-      randomValues.yOffset,
-      randomValues.yOffset + 300 * randomValues.fallSpeed,
-      randomValues.yOffset + 400 + Math.sin(index * 0.5) * 100,
-      randomValues.yOffset + 300 + Math.cos(index * 0.3) * 150, // 혼란스러운 움직임
-      randomValues.yOffset + 250,
-      randomValues.yOffset * 0.3,
-      groupPos.y + (Math.random() - 0.5) * 30,
-      groupPos.y
+      randomValues.gridY,
+      randomValues.gridY,
+      randomValues.scatterY,
+      randomValues.scatterY,
+      randomValues.survives ? (randomValues.isBestCut ? finalY : randomValues.scatterY * 0.7) : randomValues.scatterY,
+      randomValues.survives ? (randomValues.isBestCut ? finalY : randomValues.scatterY * 0.5) : randomValues.scatterY,
+      randomValues.isBestCut ? finalY : randomValues.scatterY * 0.3
     ]
   );
 
   const rotate = useTransform(
     scrollProgress,
     [
-      appearStart,
-      appearEnd,
+      PHOTO_CLOUD.APPEAR_START,
+      PHOTO_CLOUD.APPEAR_END,
       PHOTO_CLOUD.SCATTER_START,
       PHOTO_CLOUD.SCATTER_END,
       PHOTO_CLOUD.GROUP_START,
@@ -134,54 +133,68 @@ function PhotoItem({ src, index, scrollProgress, totalPhotos }: PhotoItemProps) 
       PHOTO_CLOUD.ORGANIZE_START
     ],
     [
-      randomValues.rotation * 0.5, 
+      0,
+      0,
       randomValues.rotation,
-      randomValues.rotation * 1.5,
-      randomValues.rotation * 0.8, 
-      randomValues.rotation * 0.3, 
-      5, 
-      0
+      randomValues.rotation,
+      randomValues.survives ? randomValues.rotation * 0.5 : randomValues.rotation,
+      randomValues.survives ? (randomValues.isBestCut ? 0 : randomValues.rotation * 0.3) : randomValues.rotation,
+      randomValues.isBestCut ? 0 : randomValues.rotation * 0.2
     ]
   );
 
   const scale = useTransform(
     scrollProgress,
     [
-      appearStart,
-      appearEnd,
+      PHOTO_CLOUD.APPEAR_START,
+      PHOTO_CLOUD.APPEAR_END,
       PHOTO_CLOUD.SCATTER_END,
       PHOTO_CLOUD.GROUP_START,
       PHOTO_CLOUD.GROUP_END,
       PHOTO_CLOUD.ORGANIZE_START
     ],
     [
-      randomValues.scale * 0.8,
+      1,
+      1,
       randomValues.scale,
-      randomValues.scale * 1.1,
-      0.9,
-      0.95,
-      1
+      randomValues.survives ? (randomValues.isBestCut ? 1.1 : 0.9) : randomValues.scale * 0.8,
+      randomValues.survives ? (randomValues.isBestCut ? 1.2 : 0.85) : randomValues.scale * 0.7,
+      randomValues.isBestCut ? 1.3 : 0.8
     ]
   );
   
+  // 중복 제거 효과를 위한 opacity
   const opacity = useTransform(
     scrollProgress,
-    [appearStart, appearStart + 0.02, appearEnd, PHOTO_CLOUD.GROUP_START, 0.9],
-    [0.3, 0.8, 1, 1, 0.3] // 배경에서 연속성 있게 시작
+    [
+      PHOTO_CLOUD.APPEAR_START,
+      PHOTO_CLOUD.APPEAR_END,
+      PHOTO_CLOUD.GROUP_START - 0.05,
+      PHOTO_CLOUD.GROUP_START + randomValues.fadeDelay,
+      PHOTO_CLOUD.GROUP_END,
+      PHOTO_CLOUD.ORGANIZE_START
+    ],
+    [
+      1,
+      1,
+      1,
+      randomValues.survives ? 1 : 0.3, // 중복 사진들은 흐려짐
+      randomValues.survives ? 1 : 0.1,
+      randomValues.isBestCut ? 1 : (randomValues.survives ? 0.5 : 0)
+    ]
   );
 
-  // Best 컷 강조 (각 그룹에서 첫 번째 사진)
-  const isBestCut = index % Math.floor(totalPhotos / 3) === 0;
+  // Best 컷 강조
   const borderOpacity = useTransform(
     scrollProgress,
-    [PHOTO_CLOUD.GROUP_END - 0.1, PHOTO_CLOUD.GROUP_END],
-    [0, isBestCut ? 1 : 0]
+    [PHOTO_CLOUD.ORGANIZE_START - 0.05, PHOTO_CLOUD.ORGANIZE_START],
+    [0, randomValues.isBestCut ? 1 : 0]
   );
 
   const zIndex = useTransform(
     scrollProgress,
     [PHOTO_CLOUD.GROUP_END - 0.1, PHOTO_CLOUD.GROUP_END],
-    [randomValues.zIndex, isBestCut ? 100 : randomValues.zIndex]
+    [randomValues.zIndex, randomValues.isBestCut ? 200 : (randomValues.survives ? 100 : randomValues.zIndex)]
   );
 
   return (
@@ -251,9 +264,9 @@ export default function PhotoCloud({ photoUrls, scrollProgress }: PhotoCloudProp
   const textOpacity = useTransform(
     scrollProgress,
     [
-      PHOTO_CLOUD.APPEAR_START,
-      PHOTO_CLOUD.APPEAR_END,
-      PHOTO_CLOUD.SCATTER_END - 0.1,
+      PHOTO_CLOUD.APPEAR_START + 0.05,
+      PHOTO_CLOUD.APPEAR_START + 0.08,
+      PHOTO_CLOUD.SCATTER_END - 0.05,
       PHOTO_CLOUD.SCATTER_END
     ],
     [0, 1, 1, 0]
@@ -316,38 +329,29 @@ export default function PhotoCloud({ photoUrls, scrollProgress }: PhotoCloudProp
           />
         ))}
         
-        {/* 그룹 라벨 */}
+        {/* 최종 결과 라벨 */}
         <motion.div 
           className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full"
           style={{ opacity: groupLabelOpacity }}
         >
-          <div className="flex justify-center items-center gap-8 md:gap-32">
-            <div className="text-center">
-              <div className="text-sm md:text-base text-yellow-400 font-medium mb-1">신부 단독</div>
-              <div className="text-xs text-gray-400">120장 → 12장</div>
-            </div>
-            <div className="text-center">
-              <div className="text-sm md:text-base text-yellow-400 font-medium mb-1">신랑신부</div>
-              <div className="text-xs text-gray-400">200장 → 20장</div>
-            </div>
-            <div className="text-center">
-              <div className="text-sm md:text-base text-yellow-400 font-medium mb-1">가족 및 친구</div>
-              <div className="text-xs text-gray-400">150장 → 15장</div>
-            </div>
+          <div className="text-center">
+            <h3 className="text-2xl md:text-3xl text-white font-medium mb-4">AI가 선별한 베스트컷</h3>
+            <p className="text-lg md:text-xl text-gray-300">
+              {isMobile ? '100장' : '200장'}의 사진 중 가장 완벽한 {isMobile ? '10장' : '20장'}만 선별
+            </p>
           </div>
         </motion.div>
       </motion.div>
 
-      {/* 중앙 텍스트 - 별도의 레이어로 분리하여 stacking context 해결 */}
+      {/* 첫 번째 텍스트 - 압도감 */}
       <motion.div
         className="fixed inset-0 flex items-center justify-center pointer-events-none"
         style={{ 
           opacity: textOpacity,
-          zIndex: 100  // 높은 z-index로 항상 위에 표시
+          zIndex: 100
         }}
       >
         <div className="text-center max-w-3xl px-6">
-          {/* 텍스트 배경으로 가독성 향상 */}
           <div className="absolute inset-0 bg-gradient-radial from-black/80 via-black/60 to-transparent blur-3xl scale-150" />
           
           <h2 className="text-3xl md:text-5xl font-normal text-white mb-6 relative" 
@@ -355,13 +359,13 @@ export default function PhotoCloud({ photoUrls, scrollProgress }: PhotoCloudProp
                 textShadow: '0 4px 30px rgba(0,0,0,0.9), 0 2px 10px rgba(0,0,0,0.8)',
                 letterSpacing: '-0.02em'
               }}>
-            어떤 사진을 골라야 할지,<br />
-            어디서부터 시작해야 할지 막막합니다.
+            수천 장의 사진 중에서<br />
+            어떤 사진을 골라야 할까요?
           </h2>
           <motion.p
             className="text-xl md:text-2xl text-gray-200 relative"
             style={{
-              opacity: useTransform(scrollProgress, [PHOTO_CLOUD.APPEAR_END - 0.05, PHOTO_CLOUD.APPEAR_END], [0, 1]),
+              opacity: useTransform(scrollProgress, [PHOTO_CLOUD.SCATTER_START - 0.05, PHOTO_CLOUD.SCATTER_START], [0, 1]),
               textShadow: '0 2px 20px rgba(0,0,0,0.9), 0 1px 5px rgba(0,0,0,0.8)'
             }}
           >
