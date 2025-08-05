@@ -32,6 +32,9 @@ const generateBasePhotos = (count: number) => {
     'from-emerald-400 to-teal-600',
   ];
   
+  // 먼저 중복 그룹을 정의
+  const duplicateGroups = new Map<number, number[]>();
+  
   return Array.from({ length: count }, (_, i) => {
     // 더 자연스러운 분포를 위한 시드 기반 랜덤
     const seed = i * 1337;
@@ -48,14 +51,30 @@ const generateBasePhotos = (count: number) => {
     const offsetX = (random - 0.5) * 60;
     const offsetY = (random2 - 0.5) * 60;
     
+    // 중복 그룹 설정
+    const isDuplicate = i % 5 < 3 && i % 3 !== 0;
+    const duplicateGroupId = isDuplicate ? Math.floor(i / 5) : undefined;
+    
+    // 각 그룹의 첫 번째 사진을 추적
+    if (isDuplicate && duplicateGroupId !== undefined) {
+      if (!duplicateGroups.has(duplicateGroupId)) {
+        duplicateGroups.set(duplicateGroupId, []);
+      }
+      duplicateGroups.get(duplicateGroupId)!.push(i);
+    }
+    
+    // 각 중복 그룹의 첫 번째 사진이 베스트컷
+    const isBestCut = isDuplicate && duplicateGroupId !== undefined && 
+                      duplicateGroups.get(duplicateGroupId)![0] === i;
+    
     return {
       id: `photo-${i}`,
       icon: icons[i % icons.length],
       gradient: gradients[i % gradients.length],
       isBlurry: i % 3 === 0 || (i % 4 === 1 && random > 0.5), // 약 40% 흐릿한 사진
-      isDuplicate: i % 5 < 3 && i % 3 !== 0,
-      duplicateGroupId: i % 5 < 3 && i % 3 !== 0 ? Math.floor(i / 5) : undefined,
-      isBestCut: i % 10 === 1 && i % 3 !== 0, // 10장의 베스트컷
+      isDuplicate,
+      duplicateGroupId,
+      isBestCut,
       // 정돈된 그리드 + 약간의 랜덤
       initialX: gridX + offsetX,
       initialY: gridY + offsetY,
@@ -87,7 +106,9 @@ const PhotoItem = memo(({
   currentStep,
   removedPhotos,
   bestPhotos,
-  scrollProgressValue
+  scrollProgressValue,
+  scrollProgress,
+  allPhotos
 }: {
   photo: Photo;
   index: number;
@@ -96,21 +117,24 @@ const PhotoItem = memo(({
   removedPhotos: Set<string>;
   bestPhotos: Photo[];
   scrollProgressValue: number;
+  scrollProgress: MotionValue<number>;
+  allPhotos: Photo[];
 }) => {
   const isBest = bestPhotos.some(p => p.id === photo.id);
   const isRemoved = removedPhotos.has(photo.id);
   
-  // 화면 크기 기반 그리드 위치 계산
-  const cellSize = 80;
+  // 화면 크기 기반 그리드 위치 계산 (3:4 비율)
+  const cellWidth = 80;
+  const cellHeight = cellWidth * 4 / 3;
   const windowWidth = typeof window !== 'undefined' ? window.innerWidth : 1920;
   const windowHeight = typeof window !== 'undefined' ? window.innerHeight : 1080;
-  const gridCols = Math.ceil(windowWidth / cellSize);
+  const gridCols = Math.ceil(windowWidth / cellWidth);
   const row = Math.floor(index / gridCols);
   const col = index % gridCols;
   
   // 화면 좌상단부터 시작하는 좌표
-  const gridX = col * cellSize - windowWidth / 2;
-  const gridY = row * cellSize - windowHeight / 2;
+  const gridX = col * cellWidth - windowWidth / 2;
+  const gridY = row * cellHeight - windowHeight / 2;
   
   // 위치 계산
   let x = 0;
@@ -118,6 +142,12 @@ const PhotoItem = memo(({
   let scale = 1;
   let rotate = 0;
   let opacity = 1;
+  
+  // 부드러운 전환을 위한 progress 계산
+  const gridToAIProgress = Math.max(0, Math.min(1, 
+    (scrollProgressValue - SCROLL_SECTIONS.GRID_PAUSE.start) / 
+    (SCROLL_SECTIONS.AI_START.end - SCROLL_SECTIONS.GRID_PAUSE.start)
+  ));
   
   if (currentStep === 0) {
     // 그리드 스크롤 - 화면을 꾽 채운 상태
@@ -127,12 +157,12 @@ const PhotoItem = memo(({
     rotate = 0;
     opacity = 1;
   } else if (currentStep === 1) {
-    // AI 시작 - 사진들이 자연스럽게 흩어짐
-    x = photo.initialX;
-    y = photo.initialY;
-    rotate = photo.initialRotate;
-    scale = photo.initialScale * 0.9;
-    opacity = 0.85;
+    // AI 시작 - 그리드에서 자연스럽게 흩어짐 (보간)
+    x = gridX * (1 - gridToAIProgress) + photo.initialX * gridToAIProgress;
+    y = gridY * (1 - gridToAIProgress) + photo.initialY * gridToAIProgress;
+    rotate = photo.initialRotate * gridToAIProgress;
+    scale = 1 * (1 - gridToAIProgress) + (photo.initialScale * 0.9) * gridToAIProgress;
+    opacity = 1 * (1 - gridToAIProgress * 0.15);
   } else if (currentStep === 2) {
     // 품질 검사 중 - 사진들이 움직이며 분류됨
     const qualityOffset = photo.isBlurry ? 50 : 0;
@@ -144,14 +174,26 @@ const PhotoItem = memo(({
   } else if (currentStep === 3) {
     // 중복 제거 - 더 정돈된 그룹핑
     if (photo.duplicateGroupId !== undefined) {
-      // 중복 그룹별로 세로 줄로 정렬
+      // 중복 그룹별로 가로 줄로 정렬 (첫 번째가 제일 앞에)
       const groupCols = 5;
       const groupCol = photo.duplicateGroupId % groupCols;
       const groupRow = Math.floor(photo.duplicateGroupId / groupCols);
-      x = (groupCol - 2) * 250 + (index % 3) * 70;
-      y = (groupRow - 1) * 200 + (Math.floor(index / 3) % 3) * 70;
+      
+      // 같은 그룹 내에서의 순서
+      const groupPhotos = allPhotos.filter(p => p.duplicateGroupId === photo.duplicateGroupId);
+      const indexInGroup = groupPhotos.findIndex(p => p.id === photo.id);
+      
+      // 가로로 배치 (첫 번째가 왼쪽)
+      x = (groupCol - 2) * 300 + indexInGroup * 80;
+      y = (groupRow - 1) * 150;
       scale = 0.65;
       rotate = 0;
+      
+      // 베스트 샷(첫 번째)은 더 크고 앞쪽에
+      if (photo.isBestCut) {
+        scale = 0.75;
+        x -= 10; // 약간 앞으로
+      }
     } else {
       // 비 중복 사진들은 중앙에 그리드로
       const nonDupIndex = index % 30; // 30개씩 반복
@@ -199,26 +241,27 @@ const PhotoItem = memo(({
         rotate,
         transition: {
           type: "spring",
-          stiffness: 50,
-          damping: 20,
+          stiffness: currentStep === 1 ? 30 : 50, // AI 전환 시 더 부드럽게
+          damping: currentStep === 1 ? 15 : 20,
           delay: index * 0.0005,
-          mass: 0.8
+          mass: currentStep === 1 ? 1.2 : 0.8
         }
       }}
       exit={{ opacity: 0, scale: 0 }}
       className="absolute"
       style={{ 
-        width: currentStep === 0 ? cellSize : 65,
-        height: currentStep === 0 ? cellSize : 91,
+        width: currentStep === 0 ? cellWidth : 65,
+        height: currentStep === 0 ? cellHeight : 91,
         left: '50%',
         top: '50%',
-        marginLeft: currentStep === 0 ? -cellSize / 2 : -32.5,
-        marginTop: currentStep === 0 ? -cellSize / 2 : -45.5,
-        zIndex: isBest && currentStep >= 4 ? 20 : 10
+        marginLeft: currentStep === 0 ? -cellWidth / 2 : -32.5,
+        marginTop: currentStep === 0 ? -cellHeight / 2 : -45.5,
+        zIndex: isBest && currentStep >= 3 ? 20 : 10
       }}
     >
       <div className={`w-full h-full ${currentStep === 0 ? '' : 'rounded-lg'} overflow-hidden bg-gradient-to-br ${photo.gradient} 
                       flex items-center justify-center transform-gpu ${currentStep === 0 ? '' : 'shadow-lg'}
+                      ${isBest && currentStep === 3 ? 'ring-2 ring-green-400 shadow-xl shadow-green-400/30' : ''}
                       ${isBest && currentStep >= 4 ? 'ring-4 ring-yellow-400 shadow-2xl shadow-yellow-400/50' : ''}`}>
         <span className={`${currentStep === 0 ? 'text-xl' : 'text-2xl'} opacity-80`}>{photo.icon}</span>
       </div>
@@ -237,15 +280,35 @@ const PhotoItem = memo(({
         )}
       </AnimatePresence>
       
-      {/* 베스트 표시 */}
-      {isBest && currentStep >= 4 && (
+      {/* 베스트 표시 - 중복 제거 단계부터 표시 */}
+      {isBest && currentStep >= 3 && (
         <motion.div
           initial={{ opacity: 0, scale: 0 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.5, type: "spring" }}
-          className="absolute -top-2 -right-2 bg-yellow-400 rounded-full w-8 h-8 flex items-center justify-center shadow-lg"
+          animate={{ 
+            opacity: 1, 
+            scale: 1
+          }}
+          transition={{
+            delay: currentStep === 3 ? 0.5 + index * 0.1 : 0.5,
+            type: "spring",
+            stiffness: 200,
+            damping: 15
+          }}
+          className={`absolute -top-2 -right-2 rounded-full w-8 h-8 flex items-center justify-center shadow-lg
+                      ${currentStep === 3 ? 'bg-green-500' : 'bg-yellow-400'}`}
         >
-          <span className="text-black font-bold text-sm">✓</span>
+          <motion.span 
+            initial={{ scale: 1 }}
+            animate={{ scale: currentStep === 3 ? [1, 1.3, 1] : 1 }}
+            transition={{ 
+              duration: 0.3,
+              times: [0, 0.5, 1],
+              ease: "easeInOut"
+            }}
+            className="text-white font-bold text-sm"
+          >
+            ✓
+          </motion.span>
         </motion.div>
       )}
     </motion.div>
@@ -280,10 +343,11 @@ export default function CinematicPhotoExperienceOptimized({ scrollProgress }: Ci
     return () => window.removeEventListener('resize', updateSize);
   }, []);
   
-  // 그리드 설정 - 화면을 완전히 채우기
-  const cellSize = isMobile ? 60 : 80; // 각 사진의 크기
-  const gridCols = Math.ceil(windowSize.width / cellSize);
-  const gridRows = Math.ceil(windowSize.height / cellSize) + 20; // 스크롤을 위해 추가 행
+  // 그리드 설정 - 3:4 비율로 화면을 완전히 채우기
+  const cellWidth = isMobile ? 60 : 80;
+  const cellHeight = cellWidth * 4 / 3; // 3:4 비율
+  const gridCols = Math.ceil(windowSize.width / cellWidth);
+  const gridRows = Math.ceil(windowSize.height / cellHeight) + 20; // 스크롤을 위해 추가 행
   const totalPhotos = gridCols * gridRows;
   
   // 사진 데이터 생성
@@ -309,8 +373,8 @@ export default function CinematicPhotoExperienceOptimized({ scrollProgress }: Ci
     const unsubscribe = scrollProgress.on("change", (value) => {
       setScrollProgressValue(value);
       
-      // 단계별 진행
-      if (value < SCROLL_SECTIONS.GRID_SCROLL.end) {
+      // 단계별 진행 - 그리드에서 AI로 부드럽게 전환
+      if (value < SCROLL_SECTIONS.GRID_PAUSE.start) {
         setCurrentStep(0); // 그리드 스크롤
       } else if (value < SCROLL_SECTIONS.AI_START.end) {
         setCurrentStep(1); // AI 시작 안내
@@ -339,15 +403,19 @@ export default function CinematicPhotoExperienceOptimized({ scrollProgress }: Ci
         });
         setRemovedPhotos(toRemove);
       } else if (value >= SCROLL_SECTIONS.DUPLICATE_REMOVAL.start && value < SCROLL_SECTIONS.DUPLICATE_REMOVAL.end) {
-        // 중복 제거
+        // 중복 제거 - 베스트 샷 선택
         const removeRatio = (value - SCROLL_SECTIONS.DUPLICATE_REMOVAL.start) / 
                           (SCROLL_SECTIONS.DUPLICATE_REMOVAL.end - SCROLL_SECTIONS.DUPLICATE_REMOVAL.start);
         const toRemove = new Set<string>();
         photos.forEach((photo, index) => {
           if (photo.isBlurry) {
             toRemove.add(photo.id);
-          } else if (photo.isDuplicate && index < photos.length * (0.4 + removeRatio * 0.3)) {
-            toRemove.add(photo.id);
+          } else if (photo.isDuplicate && !photo.isBestCut) {
+            // 중복 사진 중 베스트 샷이 아닌 것들을 점진적으로 제거
+            const groupProgress = removeRatio * 1.2; // 조금 더 빠르게 진행
+            if (photo.duplicateGroupId !== undefined && groupProgress > photo.duplicateGroupId / 10) {
+              toRemove.add(photo.id);
+            }
           }
         });
         setRemovedPhotos(toRemove);
@@ -418,20 +486,26 @@ export default function CinematicPhotoExperienceOptimized({ scrollProgress }: Ci
   
   // 배경 어둡기 정도 - 단계별로 조절
   const bgDarkness = useTransform(scrollProgress, 
-    [0, SCROLL_SECTIONS.AI_START.start, SCROLL_SECTIONS.QUALITY_CHECK.start, SCROLL_SECTIONS.FINAL_SELECTION.start],
-    [0, 0.7, 0.8, 0.6]
+    [0, SCROLL_SECTIONS.GRID_SCROLL.end - 0.05, SCROLL_SECTIONS.AI_START.start, SCROLL_SECTIONS.QUALITY_CHECK.start, SCROLL_SECTIONS.FINAL_SELECTION.start],
+    [0, 0, 0.7, 0.8, 0.6]
   );
   
   // 그리드 스크롤 효과 - 사진들이 위로 스크롤
   const gridScrollY = useTransform(scrollProgress, 
     [0, SCROLL_SECTIONS.GRID_SCROLL.end],
-    [windowSize.height, -(gridRows * cellSize - windowSize.height * 2)] // 아래에서 위로 스크롤
+    [windowSize.height, -(gridRows * cellHeight - windowSize.height * 2)] // 아래에서 위로 스크롤
   );
   
   // 텍스트 투명도 - 그리드 스크롤 중에만 표시
   const gridTextOpacity = useTransform(scrollProgress,
     [0, 0.05, SCROLL_SECTIONS.GRID_SCROLL.end - 0.05, SCROLL_SECTIONS.GRID_SCROLL.end],
     [0, 1, 1, 0]
+  );
+  
+  // AI 텍스트 투명도 - 그리드 끝나기 직전부터 서서히 나타남
+  const aiTextOpacity = useTransform(scrollProgress,
+    [SCROLL_SECTIONS.GRID_SCROLL.end - 0.02, SCROLL_SECTIONS.AI_START.start, SCROLL_SECTIONS.AI_START.end],
+    [0, 0.5, 1]
   );
 
   return (
@@ -465,6 +539,8 @@ export default function CinematicPhotoExperienceOptimized({ scrollProgress }: Ci
                     removedPhotos={removedPhotos}
                     bestPhotos={bestPhotos}
                     scrollProgressValue={scrollProgressValue}
+                    scrollProgress={scrollProgress}
+                    allPhotos={photos}
                   />
                 );
               })}
@@ -502,9 +578,11 @@ export default function CinematicPhotoExperienceOptimized({ scrollProgress }: Ci
             </p>
           </motion.div>
           
-          {/* AI 시작 후 텍스트 */}
+          {/* AI 시작 후 텍스트 - 페이드 인 애니메이션 */}
           {currentStep > 0 && (
-            <>
+            <motion.div
+              style={{ opacity: currentStep === 1 ? aiTextOpacity : 1 }}
+            >
               <h2 className="text-4xl md:text-6xl font-bold mb-6 drop-shadow-2xl"
                   style={{ textShadow: '0 4px 30px rgba(0,0,0,0.9), 0 8px 60px rgba(0,0,0,0.8)' }}>
                 {currentStep === 1 && (
@@ -518,7 +596,7 @@ export default function CinematicPhotoExperienceOptimized({ scrollProgress }: Ci
                  style={{ textShadow: '0 2px 20px rgba(0,0,0,0.9)' }}>
                 {steps[currentStep].subtitle}
               </p>
-            </>
+            </motion.div>
           )}
           
           {/* 진행 표시기 */}
