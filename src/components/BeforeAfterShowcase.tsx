@@ -1,7 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { motion, AnimatePresence, useInView } from "framer-motion";
+import { useRef } from "react";
+import { motion, useInView, useScroll, useTransform } from "framer-motion";
 import { usePhotos } from "@/contexts/PhotoContext";
 
 interface BeforeAfterShowcaseProps {
@@ -10,9 +10,18 @@ interface BeforeAfterShowcaseProps {
 
 export default function BeforeAfterShowcase({ }: BeforeAfterShowcaseProps) {
   const { photos } = usePhotos();
-  const [currentStep, setCurrentStep] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(containerRef, { once: true, amount: 0.3 });
+  const isInView = useInView(containerRef, { once: true, amount: 0.1 });
+  
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ["start end", "end start"]
+  });
+  
+  // Transform scroll progress to step transitions
+  const step1Progress = useTransform(scrollYProgress, [0, 0.3], [0, 1]);
+  const step2Progress = useTransform(scrollYProgress, [0.3, 0.6], [0, 1]);
+  const step3Progress = useTransform(scrollYProgress, [0.6, 0.9], [0, 1]);
   
   // Photo counts for each step
   const step1Before = photos.length;
@@ -20,7 +29,7 @@ export default function BeforeAfterShowcase({ }: BeforeAfterShowcaseProps) {
   const step2Before = step1After;
   const step2After = Math.floor(photos.length * 0.2);
   const step3Before = step2After;
-  const step3After = 47;
+  const step3After = 10;
   
   // Filter photos based on status
   const bestPhotos = photos.filter(p => p.status === "best");
@@ -60,11 +69,11 @@ export default function BeforeAfterShowcase({ }: BeforeAfterShowcaseProps) {
   ];
   
   return (
-    <div ref={containerRef} className="relative min-h-screen py-20">
+    <div ref={containerRef} className="relative bg-black">
       <div className="max-w-6xl mx-auto px-6">
         {/* Header */}
         <motion.div 
-          className="text-center mb-12"
+          className="text-center mb-20"
           initial={{ opacity: 0, y: 20 }}
           animate={isInView ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.6 }}
@@ -73,51 +82,33 @@ export default function BeforeAfterShowcase({ }: BeforeAfterShowcaseProps) {
             AI가 <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">5분</span>만에 해결합니다
           </h2>
           <p className="text-xl text-gray-300">
-            3단계 AI 분석으로 완벽한 큐레이션
+            스크롤하면서 3단계 프로세스를 확인하세요
           </p>
         </motion.div>
         
-        {/* Step Indicators */}
-        <div className="flex justify-center mb-12">
-          <div className="flex items-center gap-4">
-            {steps.map((step, index) => (
-              <button
+        {/* All Steps in Sequence */}
+        <div className="space-y-32">
+          {steps.map((step, index) => {
+            const progress = index === 0 ? step1Progress : index === 1 ? step2Progress : step3Progress;
+            
+            return (
+              <motion.div
                 key={index}
-                onClick={() => setCurrentStep(index)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-full transition-all ${
-                  currentStep === index
-                    ? 'bg-gradient-to-r from-blue-500 to-purple-500 text-white'
-                    : 'bg-white/10 text-gray-400 hover:bg-white/20'
-                }`}
+                style={{ opacity: progress }}
+                className="relative"
               >
-                <span className="font-medium">{index + 1}</span>
-                <span className="hidden md:inline">{step.title.replace('Step ', '').replace(':', '')}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-        
-        {/* Current Step Content */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentStep}
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
-            transition={{ duration: 0.3 }}
-          >
-            {/* Step header */}
-            <div className="text-center mb-8">
-              <h3 className="text-2xl md:text-3xl font-bold text-yellow-400 mb-3">
-                {steps[currentStep].title}
-              </h3>
-              <p className="text-lg text-gray-200 mb-2">
-                {steps[currentStep].subtitle}
-              </p>
-              <p className="text-sm text-gray-400 max-w-2xl mx-auto">
-                {steps[currentStep].description}
-              </p>
-            </div>
+                {/* Step header */}
+                <div className="text-center mb-8">
+                  <h3 className="text-2xl md:text-3xl font-bold text-yellow-400 mb-3">
+                    {step.title}
+                  </h3>
+                  <p className="text-lg text-gray-200 mb-2">
+                    {step.subtitle}
+                  </p>
+                  <p className="text-sm text-gray-400 max-w-2xl mx-auto">
+                    {step.description}
+                  </p>
+                </div>
             
             {/* Before/After comparison */}
             <div className="grid md:grid-cols-2 gap-8">
@@ -130,8 +121,8 @@ export default function BeforeAfterShowcase({ }: BeforeAfterShowcaseProps) {
                       viewport={{ once: true }}
                     >
                       <h4 className="text-xl font-bold mb-4 text-red-400">Before</h4>
-                      <div className={`grid ${currentStep === 2 ? 'grid-cols-4' : 'grid-cols-6'} gap-2 mb-4`}>
-                        {steps[currentStep].beforePhotos.map((photo, photoIndex) => (
+                      <div className={`grid ${index === 2 ? 'grid-cols-4' : 'grid-cols-6'} gap-2 mb-4`}>
+                        {step.beforePhotos.map((photo, photoIndex) => (
                           <motion.div
                             key={photo.id}
                             className="aspect-[3/4] rounded overflow-hidden relative"
@@ -141,21 +132,21 @@ export default function BeforeAfterShowcase({ }: BeforeAfterShowcaseProps) {
                             viewport={{ once: true }}
                           >
                             <div className={`w-full h-full bg-gradient-to-br ${
-                              currentStep === 0 ? 'from-gray-600 to-gray-700' : photo.gradient
+                              index === 0 ? 'from-gray-600 to-gray-700' : photo.gradient
                             } flex items-center justify-center ${
-                              currentStep === 0 ? 'opacity-60' : ''
+                              index === 0 ? 'opacity-60' : ''
                             }`}>
-                              <span className={`${currentStep === 2 ? 'text-lg' : 'text-sm'} ${
-                                currentStep === 0 ? 'opacity-50' : ''
+                              <span className={`${index === 2 ? 'text-lg' : 'text-sm'} ${
+                                index === 0 ? 'opacity-50' : ''
                               }`}>{photo.icon}</span>
                             </div>
                             {/* Quality indicators for step 1 */}
-                            {currentStep === 0 && photoIndex % 3 === 0 && (
+                            {index === 0 && photoIndex % 3 === 0 && (
                               <div className="absolute inset-0 bg-red-500/30 flex items-center justify-center">
                                 <span className="text-red-500 text-xs font-bold bg-black/50 px-1 rounded">흐림</span>
                               </div>
                             )}
-                            {currentStep === 0 && photoIndex % 4 === 1 && (
+                            {index === 0 && photoIndex % 4 === 1 && (
                               <div className="absolute inset-0 bg-red-500/30 flex items-center justify-center">
                                 <span className="text-red-500 text-xs font-bold bg-black/50 px-1 rounded">눈감음</span>
                               </div>
@@ -165,7 +156,7 @@ export default function BeforeAfterShowcase({ }: BeforeAfterShowcaseProps) {
                       </div>
                       <div className="text-center">
                         <p className="text-gray-400">
-                          전체: <span className="font-bold text-white text-xl">{steps[currentStep].before}장</span>
+                          전체: <span className="font-bold text-white text-xl">{step.before}장</span>
                         </p>
                       </div>
                     </motion.div>
@@ -180,14 +171,14 @@ export default function BeforeAfterShowcase({ }: BeforeAfterShowcaseProps) {
                     >
                       <h4 className="text-xl font-bold mb-4 text-green-400">After</h4>
                       <div className={`grid ${
-                        currentStep === 2 ? 'grid-cols-3 md:grid-cols-6' : 
-                        currentStep === 1 ? 'grid-cols-4' : 'grid-cols-6'
+                        index === 2 ? 'grid-cols-3 md:grid-cols-6' : 
+                        index === 1 ? 'grid-cols-4' : 'grid-cols-6'
                       } gap-2 mb-4`}>
-                        {steps[currentStep].afterPhotos.map((photo, photoIndex) => (
+                        {step.afterPhotos.map((photo, photoIndex) => (
                           <motion.div
                             key={photo.id}
                             className={`aspect-[3/4] rounded overflow-hidden relative ${
-                              currentStep === 2 ? 'ring-2 ring-yellow-400' : ''
+                              index === 2 ? 'ring-2 ring-yellow-400' : ''
                             }`}
                             initial={{ opacity: 0, scale: 0.8 }}
                             whileInView={{ opacity: 1, scale: 1 }}
@@ -199,32 +190,47 @@ export default function BeforeAfterShowcase({ }: BeforeAfterShowcaseProps) {
                             <div className={`w-full h-full bg-gradient-to-br ${photo.gradient} 
                                           flex items-center justify-center`}>
                               <span className={`${
-                                currentStep === 2 ? 'text-xl' : 
-                                currentStep === 1 ? 'text-lg' : 'text-sm'
+                                index === 2 ? 'text-xl' : 
+                                index === 1 ? 'text-lg' : 'text-sm'
                               }`}>{photo.icon}</span>
                             </div>
                             {/* Best cut indicator */}
-                            {currentStep === 2 && (
-                              <div className="absolute bottom-1 left-1 right-1 bg-yellow-400/90 py-0.5 rounded">
-                                <p className="text-black text-[10px] text-center font-bold">BEST</p>
-                              </div>
+                            {index === 2 && (
+                              <motion.div 
+                                className="absolute inset-0 pointer-events-none"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                transition={{ delay: photoIndex * 0.1 + 0.5 }}
+                              >
+                                <div className="absolute inset-0 bg-gradient-to-t from-yellow-400/20 to-transparent" />
+                                <div className="absolute bottom-1 left-1 right-1">
+                                  <motion.div
+                                    initial={{ y: 10, opacity: 0 }}
+                                    animate={{ y: 0, opacity: 1 }}
+                                    transition={{ delay: photoIndex * 0.1 + 0.7 }}
+                                    className="bg-yellow-400/90 py-0.5 rounded"
+                                  >
+                                    <p className="text-black text-[10px] text-center font-bold">선정</p>
+                                  </motion.div>
+                                </div>
+                              </motion.div>
                             )}
                           </motion.div>
                         ))}
                       </div>
                       <div className="text-center">
                         <p className="text-gray-300">
-                          선별 완료: <span className="font-bold text-green-400 text-xl">{steps[currentStep].after}장</span>
+                          선별 완료: <span className="font-bold text-green-400 text-xl">{step.after}장</span>
                         </p>
                         <p className="text-sm text-red-400 mt-1">
-                          {steps[currentStep].removed}장 제거 (-{Math.round((steps[currentStep].removed / steps[currentStep].before) * 100)}%)
+                          {step.removed}장 제거 (-{Math.round((step.removed / step.before) * 100)}%)
                         </p>
                       </div>
                     </motion.div>
                   </div>
             
-            {/* Stats for final step */}
-            {currentStep === 2 && (
+                {/* Stats for final step */}
+                {index === 2 && (
               <motion.div 
                 className="mt-8 text-center bg-gradient-to-r from-blue-900/50 to-purple-900/50 rounded-xl p-6"
                 initial={{ opacity: 0, y: 20 }}
@@ -232,39 +238,59 @@ export default function BeforeAfterShowcase({ }: BeforeAfterShowcaseProps) {
                 transition={{ delay: 0.5 }}
               >
                 <div className="grid grid-cols-3 gap-8">
-                  <div>
-                    <p className="text-3xl font-bold text-yellow-400">5분</p>
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.6 }}
+                  >
+                    <motion.p 
+                      className="text-3xl font-bold text-yellow-400"
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 0.8, type: "spring", stiffness: 200 }}
+                    >
+                      5분
+                    </motion.p>
                     <p className="text-sm text-gray-400">처리 시간</p>
-                  </div>
-                  <div>
-                    <p className="text-3xl font-bold text-green-400">96.2%</p>
+                  </motion.div>
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.7 }}
+                  >
+                    <motion.p 
+                      className="text-3xl font-bold text-green-400"
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 0.9, type: "spring", stiffness: 200 }}
+                    >
+                      96.2%
+                    </motion.p>
                     <p className="text-sm text-gray-400">감소율</p>
-                  </div>
-                  <div>
-                    <p className="text-3xl font-bold text-blue-400">17시간</p>
+                  </motion.div>
+                  <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.8 }}
+                  >
+                    <motion.p 
+                      className="text-3xl font-bold text-blue-400"
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 1.0, type: "spring", stiffness: 200 }}
+                    >
+                      17시간
+                    </motion.p>
                     <p className="text-sm text-gray-400">절약 시간</p>
-                  </div>
+                  </motion.div>
                 </div>
               </motion.div>
             )}
-          </motion.div>
-        </AnimatePresence>
+              </motion.div>
+            );
+          })}
+        </div>
         
-        {/* CTA at bottom */}
-        <motion.div
-          className="text-center mt-12"
-          initial={{ opacity: 0 }}
-          animate={isInView ? { opacity: 1 } : {}}
-          transition={{ delay: 1, duration: 0.6 }}
-        >
-          <p className="text-lg text-gray-300 mb-4">
-            전문가 수준의 사진 큐레이션을 경험해보세요
-          </p>
-          <a href="#cta-section" 
-             className="inline-flex items-center justify-center px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium rounded-xl transition-all transform hover:scale-[1.02]">
-            지금 사전 신청하기
-          </a>
-        </motion.div>
       </div>
     </div>
   );

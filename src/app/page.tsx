@@ -6,6 +6,7 @@ import InteractivePhotoDemo from "@/components/InteractivePhotoDemo";
 import BeforeAfterShowcase from "@/components/BeforeAfterShowcase";
 import ValuePropositionSection from "@/components/sections/ValuePropositionSection";
 import CTASection from "@/components/sections/CTASection";
+import { ANIMATION_DURATIONS } from "@/constants/animation";
 
 export default function Home() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -67,23 +68,12 @@ export default function Home() {
       {/* Section 1: Hero */}
       <section className="relative min-h-screen flex items-center justify-center">
         <div className="text-center max-w-5xl px-6">
-          <motion.div
-            className="inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-500/10 to-purple-500/10 backdrop-blur-sm rounded-full border border-white/10 mb-6"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
-            <span className="text-sm text-gray-300">🎉 12월 정식 출시 예정</span>
-            <span className="text-xs text-purple-400 font-medium">사전신청 50% 할인</span>
-          </motion.div>
-          
           <motion.h1 
             className="text-5xl md:text-7xl font-bold mb-6"
             initial={{ y: 20, opacity: 0 }}
             whileInView={{ y: 0, opacity: 1 }}
             viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
+            transition={{ duration: ANIMATION_DURATIONS.FADE_IN_SLOW }}
           >
             결혼식 사진 정리,<br />
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">
@@ -92,41 +82,14 @@ export default function Home() {
           </motion.h1>
           
           <motion.p 
-            className="text-xl md:text-2xl text-gray-300 mb-4"
+            className="text-xl md:text-2xl text-gray-300 mb-8"
             initial={{ y: 20, opacity: 0 }}
             whileInView={{ y: 0, opacity: 1 }}
             viewport={{ once: true }}
-            transition={{ delay: 0.2, duration: 0.8 }}
+            transition={{ delay: 0.2, duration: ANIMATION_DURATIONS.FADE_IN_SLOW }}
           >
-            1,200장 중 최고의 순간 47장만 엄선
+            1,200장 중 최고의 순간 10장만 엄선
           </motion.p>
-          
-          <motion.div
-            className="flex flex-col md:flex-row gap-4 items-center justify-center mb-8"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.3, duration: 0.8 }}
-          >
-            <div className="flex items-center gap-2 text-gray-400">
-              <svg className="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
-              <span className="text-sm">전문가가 일주일 걸리는 작업</span>
-            </div>
-            <div className="flex items-center gap-2 text-gray-400">
-              <svg className="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
-              <span className="text-sm">5만원대 합리적 가격</span>
-            </div>
-            <div className="flex items-center gap-2 text-gray-400">
-              <svg className="w-5 h-5 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-              </svg>
-              <span className="text-sm">프리미엄 스튜디오 품질</span>
-            </div>
-          </motion.div>
           
           <motion.div
             className="flex flex-col gap-4"
@@ -137,7 +100,7 @@ export default function Home() {
           >
             <a href="#cta-section" 
                className="inline-flex items-center justify-center px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium rounded-xl transition-all transform hover:scale-[1.02] mx-auto">
-              사전 신청하고 50% 할인받기
+              사전 신청하기
             </a>
             
             <div className="text-sm text-gray-500">
@@ -157,12 +120,12 @@ export default function Home() {
       </section>
       
       {/* Section 2: Interactive Problem Demo */}
-      <section className="relative min-h-screen">
+      <section className="relative">
         <motion.div
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: ANIMATION_DURATIONS.FADE_IN_FAST }}
           className="h-full"
         >
           <InteractivePhotoDemo />
@@ -170,16 +133,8 @@ export default function Home() {
       </section>
       
       {/* Section 3: AI Solution Showcase */}
-      <section className="relative min-h-screen">
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.5 }}
-          className="h-full"
-        >
-          <BeforeAfterShowcase />
-        </motion.div>
+      <section id="ai-solution-section" className="relative min-h-screen py-20">
+        <BeforeAfterShowcase />
       </section>
       
       {/* Section 4: Value Proposition */}
@@ -188,7 +143,7 @@ export default function Home() {
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: ANIMATION_DURATIONS.FADE_IN_FAST }}
           className="w-full"
         >
           <ValuePropositionSection />
@@ -201,7 +156,7 @@ export default function Home() {
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: ANIMATION_DURATIONS.FADE_IN_FAST }}
           className="w-full"
         >
           <CTASection />

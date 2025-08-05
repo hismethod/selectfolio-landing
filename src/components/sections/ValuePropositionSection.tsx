@@ -43,7 +43,7 @@ export default function ValuePropositionSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
         >
-          왜 <span className={`text-transparent bg-clip-text bg-gradient-to-r ${LAYOUT.COLORS.GRADIENT_PRIMARY} font-normal`}>SelectFolio AI</span>인가요?
+          왜 <span className={`text-transparent bg-clip-text bg-gradient-to-r ${LAYOUT.COLORS.GRADIENT_PRIMARY} font-normal`}>AI 큐레이션</span>이 필요할까요?
         </motion.h2>
         
         <motion.p 
@@ -97,14 +97,9 @@ export default function ValuePropositionSection() {
               →
             </motion.div>
             <div className="text-center">
-              <p className="text-sm text-purple-400 mb-2">SelectFolio AI</p>
+              <p className="text-sm text-purple-400 mb-2">AI 큐레이션</p>
               <div className={`text-4xl font-bold ${LAYOUT.COLORS.TEXT_PURPLE}`}>{PRICING.AI_CURATION}</div>
               <p className="text-xs text-purple-300 mt-1">5분 즉시 완성</p>
-            </div>
-            <div className="md:ml-8 mt-4 md:mt-0">
-              <div className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-4 py-2 rounded-full text-sm font-medium">
-                사전신청 50% 할인 중
-              </div>
             </div>
           </div>
         </motion.div>
