@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, useScroll } from "framer-motion";
-import CinematicPhotoExperienceOptimized from "@/components/CinematicPhotoExperienceOptimized";
+import CinematicPhotoFlow from "@/components/CinematicPhotoFlow";
 import ValuePropositionSection from "@/components/sections/ValuePropositionSection";
 import CTASection from "@/components/sections/CTASection";
 import { ANIMATION_DURATIONS } from "@/constants/animation";
@@ -119,10 +119,10 @@ export default function Home() {
         </div>
       </section>
       
-      {/* Section 2: Cinematic Photo Experience - Problem & Solution */}
-      <section ref={experienceRef} className="relative h-[500vh]">
+      {/* Section 2: Cinematic Photo Flow - Extended Experience */}
+      <section ref={experienceRef} className="relative h-[1200vh]">
         <div className="sticky top-0 h-screen overflow-hidden">
-          <CinematicPhotoExperienceOptimized scrollProgress={useScroll({
+          <CinematicPhotoFlow scrollProgress={useScroll({
             target: experienceRef,
             offset: ["start start", "end end"]
           }).scrollYProgress} />
