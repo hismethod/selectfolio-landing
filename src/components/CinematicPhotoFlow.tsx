@@ -79,7 +79,7 @@ const generatePhotos = (count: number) => {
   });
 };
 
-// 개별 사진 컴포넌트
+// 개별 사진 컴포넌트 - 성능 최적화
 const PhotoCard = memo(({ 
   photo, 
   index,
@@ -135,14 +135,14 @@ const PhotoCard = memo(({
     }
   } 
   else if (phase === 1) {
-    // 흩어짐 - 혼돈
-    const angle = (index / totalPhotos) * Math.PI * 2;
-    const radius = 200 + (index % 5) * 100;
-    x = Math.cos(angle) * radius;
-    y = Math.sin(angle) * radius;
-    rotate = (index * 47) % 360;
-    scale = 0.6 + (index % 3) * 0.2;
-    opacity = 0.9;
+    // 흩어짐 - 단순한 랜덤 배치
+    const spread = 400;
+    const seed = index * 137.5; // 황금각을 사용한 균등 분포
+    x = (Math.sin(seed) * spread);
+    y = (Math.cos(seed * 0.7) * spread * 0.6); // y축은 좀 더 좁게
+    rotate = ((index * 15) % 60) - 30; // -30도에서 30도 사이의 작은 회전
+    scale = 0.7 + (index % 4) * 0.1; // 0.7 ~ 1.0 사이의 크기
+    opacity = 0.85;
   }
   else if (phase === 2) {
     // AI 정렬 시작
@@ -236,14 +236,16 @@ const PhotoCard = memo(({
         zIndex,
       }}
       transition={{
-        type: "spring",
-        stiffness: phase === 0 ? 100 : 50,
-        damping: phase === 0 ? 30 : 20,
-        mass: phase === 0 ? 0.5 : 1,
+        type: phase === 0 ? "tween" : "spring",
+        duration: phase === 0 ? 0.3 : undefined,
+        stiffness: phase === 0 ? undefined : 60,
+        damping: phase === 0 ? undefined : 25,
+        mass: phase === 0 ? undefined : 0.8,
       }}
       style={{
         width: phase === 0 ? 110 : 100,
         height: phase === 0 ? 154 : 140,
+        willChange: 'transform, opacity',
       }}
     >
       <div className={`w-full h-full rounded-lg bg-gradient-to-br ${photo.gradient} 
@@ -268,6 +270,30 @@ const PhotoCard = memo(({
 });
 
 PhotoCard.displayName = 'PhotoCard';
+
+// PhotoCard의 props 비교 함수 - 불필요한 리렌더링 방지
+const areEqual = (prevProps: any, nextProps: any) => {
+  // phase가 변하면 리렌더링
+  if (prevProps.phase !== nextProps.phase) return false;
+  
+  // 가시성이 변하면 리렌더링
+  if (prevProps.isVisible !== nextProps.isVisible) return false;
+  
+  // phase 0에서는 scrollValue 변화 감지
+  if (prevProps.phase === 0 && Math.abs(prevProps.scrollValue - nextProps.scrollValue) > 0.01) {
+    return false;
+  }
+  
+  // phase 5, 6에서는 선택된 사진만 업데이트
+  if ((prevProps.phase === 5 || prevProps.phase === 6) && 
+      prevProps.selectedPhotos.includes(prevProps.index)) {
+    return Math.abs(prevProps.scrollValue - nextProps.scrollValue) < 0.01;
+  }
+  
+  return true;
+};
+
+const OptimizedPhotoCard = memo(PhotoCard, areEqual);
 
 // 폴더 아이콘 컴포넌트
 const FolderIcon = ({ progress }: { progress: number }) => {
@@ -344,8 +370,8 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
       // 그리드에서는 모든 사진 표시
       return new Set(photos.map((_, i) => i));
     } else if (phase === 1) {
-      // 흩어짐 - 50% 만 표시 (균등 분포)
-      return new Set(photos.map((_, i) => i).filter(i => i % 2 === 0));
+      // 흩어짐 - 30% 만 표시 (더 깔끔하게)
+      return new Set(photos.map((_, i) => i).filter(i => i % 3 === 0));
     } else if (phase === 2 || phase === 3) {
       // AI 정렬 & 그룹화 - 40% 만 표시
       return new Set(photos.map((_, i) => i).filter(i => i % 5 < 2));
@@ -406,15 +432,15 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
     return () => unsubscribe();
   }, [scrollProgress]);
   
-  // 배경 어둡기
+  // 배경 어둡기 - 처음 선명 -> 중간 어둡게 -> 마지막 다시 선명
   const bgOpacity = useTransform(scrollProgress,
-    [0, 0.45, 0.5, 0.92, 1],
-    [0, 0, 0.7, 0.7, 0.9]
+    [0, 0.2, 0.5, 0.8, 0.95, 1],
+    [0, 0.3, 0.7, 0.6, 0.2, 0]
   );
   
   // 메시지 텍스트
   const messages = [
-    { title: "결혼식 사진 1,200장", subtitle: "끝없이 스크롤되는 추억들..." },
+    { title: "결혼식 사진 1,200장", subtitle: "하나하나 확인하려면 몇 시간이 걸릴까요?" },
     { title: "너무 많은 사진들", subtitle: "어디서부터 정리해야 할까요?" },
     { title: "AI가 시작합니다", subtitle: "모든 사진을 분석 중..." },
     { title: "유사한 사진 그룹화", subtitle: "비슷한 구도와 순간들을 찾아냅니다" },
@@ -490,7 +516,7 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
       <div className="absolute inset-0 flex items-center justify-center">
         <AnimatePresence>
           {photos.map((photo, index) => (
-            <PhotoCard
+            <OptimizedPhotoCard
               key={photo.id}
               photo={photo}
               index={index}
@@ -508,110 +534,43 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
         <FolderIcon progress={scrollValue} />
       </div>
       
-      {/* 배경 오버레이 */}
+      {/* 배경 오버레이 - 동적으로 변하는 어둡기 효과 */}
       <motion.div 
-        className="absolute inset-0 bg-black pointer-events-none"
+        className="absolute inset-0 bg-black pointer-events-none z-30"
         style={{ opacity: bgOpacity }}
       />
       
-      {/* 텍스트 오버레이 */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-40">
-        <div className="text-center">
-          {/* Phase 인디케이터 */}
-          {phase > 0 && phase < 6 && (
-            <motion.div
-              className="absolute -top-20 left-1/2 -translate-x-1/2 flex gap-2"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-            >
-              {[1, 2, 3, 4, 5].map((i) => (
-                <motion.div
-                  key={`indicator-${i}`}
-                  className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                    i <= phase ? 'bg-purple-400' : 'bg-gray-600'
-                  }`}
-                  animate={{
-                    scale: i === phase ? [1, 1.5, 1] : 1
-                  }}
-                  transition={{
-                    duration: 0.5,
-                    repeat: i === phase ? Infinity : 0
-                  }}
-                />
-              ))}
-            </motion.div>
-          )}
+      {/* 텍스트 오버레이 - phase 4까지는 중앙, 5-6에서는 상단 */}
+      <motion.div 
+        className="absolute inset-0 flex items-center justify-center pointer-events-none z-40"
+        animate={{
+          y: phase >= 5 ? -200 : 0
+        }}
+        transition={{ duration: 0.5, ease: "easeInOut" }}
+      >
+        <div className="text-center relative max-w-5xl px-6">
           <motion.h2 
-            className="text-5xl md:text-7xl font-bold mb-4 text-white"
+            className="text-5xl md:text-7xl font-bold mb-4 text-white relative"
             key={`title-${phase}`}
             initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: phase < 6 ? 1 : 0.3 }}
+            animate={{ y: 0, opacity: 1 }}
             exit={{ y: -20, opacity: 0 }}
             transition={{ duration: 0.5 }}
           >
             {messages[phase].title}
           </motion.h2>
           <motion.p 
-            className="text-xl md:text-2xl text-gray-300"
+            className="text-xl md:text-2xl text-gray-300 relative"
             key={`subtitle-${phase}`}
             initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: phase < 6 ? 1 : 0.5 }}
+            animate={{ y: 0, opacity: 1 }}
             exit={{ y: -20, opacity: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
           >
             {messages[phase].subtitle}
           </motion.p>
-          
-          {/* 진행 바 */}
-          <motion.div 
-            className="mt-8 w-64 h-2 bg-gray-800 rounded-full mx-auto overflow-hidden relative"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: phase > 0 ? 1 : 0 }}
-          >
-            <motion.div
-              className="h-full bg-gradient-to-r from-blue-500 to-purple-500 relative"
-              style={{ width: useTransform(scrollProgress, [0.4, 1], ["0%", "100%"]) }}
-            >
-              {/* 진행바 끝 글로우 효과 */}
-              <motion.div
-                className="absolute right-0 top-0 w-4 h-full bg-white/50 blur-md"
-                animate={{ opacity: [0.5, 1, 0.5] }}
-                transition={{ duration: 1, repeat: Infinity }}
-              />
-            </motion.div>
-            
-            {/* 퍼센트 표시 */}
-            {phase > 1 && phase < 6 && (
-              <motion.span
-                className="absolute -top-6 left-1/2 -translate-x-1/2 text-xs text-gray-400"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-              >
-                {Math.round(((phase - 1) / 5) * 100)}%
-              </motion.span>
-            )}
-          </motion.div>
-          
-          {/* 최종 CTA */}
-          {phase === 6 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-              className="mt-12"
-            >
-              <a href="#cta-section" 
-                 className="inline-flex items-center justify-center px-8 py-4 
-                           bg-gradient-to-r from-purple-600 to-pink-600 
-                           hover:from-purple-700 hover:to-pink-700 
-                           text-white font-medium rounded-xl 
-                           transition-all transform hover:scale-[1.02]">
-                지금 시작하기 →
-              </a>
-            </motion.div>
-          )}
         </div>
-      </div>
+      </motion.div>
       
       {/* 스크롤 힌트 (처음에만) */}
       {phase === 0 && (

@@ -378,14 +378,14 @@ export default function PhotoCloudEnhanced({ scrollProgress }: PhotoCloudEnhance
 
   return (
     <div className="relative w-full h-full flex items-center justify-center">
-      {/* 어두운 배경 오버레이 */}
+      {/* 어두운 배경 오버레이 - 텍스트 가독성을 위해 강화 */}
       <motion.div 
         className="absolute inset-0 bg-black pointer-events-none"
         style={{
           opacity: useTransform(
             scrollProgress,
-            [PHOTO_CLOUD.APPEAR_START, PHOTO_CLOUD.APPEAR_END, PHOTO_CLOUD.GROUP_START],
-            [0, 0.3, 0]
+            [PHOTO_CLOUD.APPEAR_START, PHOTO_CLOUD.APPEAR_END, PHOTO_CLOUD.SCATTER_END, PHOTO_CLOUD.GROUP_START, PHOTO_CLOUD.ORGANIZE_START],
+            [0, 0.5, 0.4, 0.3, 0.2]
           )
         }}
       />
@@ -412,10 +412,15 @@ export default function PhotoCloudEnhanced({ scrollProgress }: PhotoCloudEnhance
         className="fixed inset-0 flex items-center justify-center pointer-events-none"
         style={{ opacity: firstTextOpacity, zIndex: 100 }}
       >
-        <div className="text-center max-w-3xl px-6">
-          <div className="absolute inset-0 bg-gradient-radial from-black/80 via-black/60 to-transparent blur-3xl scale-150" />
-          <h2 className="text-3xl md:text-5xl font-normal text-white mb-6 relative" 
-              style={{ textShadow: '0 4px 30px rgba(0,0,0,0.9), 0 2px 10px rgba(0,0,0,0.8)' }}>
+        <div className="text-center max-w-3xl px-6 relative">
+          {/* 강화된 배경 블러 효과 */}
+          <div className="absolute inset-x-0 inset-y-[-100px] bg-black/90 blur-[100px] scale-150" />
+          <div className="absolute inset-x-0 inset-y-[-50px] bg-gradient-radial from-black via-black/80 to-transparent blur-2xl" />
+          <h2 className="text-3xl md:text-5xl font-bold text-white mb-6 relative drop-shadow-2xl" 
+              style={{ 
+                textShadow: '0 0 80px rgba(0,0,0,1), 0 0 40px rgba(0,0,0,1), 0 4px 20px rgba(0,0,0,1), 0 2px 10px rgba(0,0,0,1)',
+                WebkitTextStroke: '1px rgba(0,0,0,0.5)'
+              }}>
             수천 장의 사진 중에서<br />
             어떤 사진을 골라야 할까요?
           </h2>
@@ -427,15 +432,22 @@ export default function PhotoCloudEnhanced({ scrollProgress }: PhotoCloudEnhance
         className="fixed inset-0 flex items-center justify-center pointer-events-none"
         style={{ opacity: secondTextOpacity, zIndex: 100 }}
       >
-        <div className="text-center max-w-3xl px-6">
-          <div className="absolute inset-0 bg-gradient-radial from-black/80 via-black/60 to-transparent blur-3xl scale-150" />
-          <h2 className="text-3xl md:text-5xl font-normal text-white mb-6 relative" 
-              style={{ textShadow: '0 4px 30px rgba(0,0,0,0.9), 0 2px 10px rgba(0,0,0,0.8)' }}>
+        <div className="text-center max-w-3xl px-6 relative">
+          {/* 강화된 배경 블러 효과 */}
+          <div className="absolute inset-x-0 inset-y-[-100px] bg-black/90 blur-[100px] scale-150" />
+          <div className="absolute inset-x-0 inset-y-[-50px] bg-gradient-radial from-black via-black/80 to-transparent blur-2xl" />
+          <h2 className="text-3xl md:text-5xl font-bold text-white mb-6 relative drop-shadow-2xl" 
+              style={{ 
+                textShadow: '0 0 80px rgba(0,0,0,1), 0 0 40px rgba(0,0,0,1), 0 4px 20px rgba(0,0,0,1), 0 2px 10px rgba(0,0,0,1)',
+                WebkitTextStroke: '1px rgba(0,0,0,0.5)'
+              }}>
             AI가 흐릿한 사진을<br />
             자동으로 제거합니다
           </h2>
-          <p className="text-xl md:text-2xl text-gray-200 relative"
-             style={{ textShadow: '0 2px 20px rgba(0,0,0,0.9)' }}>
+          <p className="text-xl md:text-2xl text-gray-100 relative drop-shadow-xl"
+             style={{ 
+               textShadow: '0 0 40px rgba(0,0,0,1), 0 2px 20px rgba(0,0,0,1)'
+             }}>
             초점, 노출, 구도를 분석하여 품질 검사
           </p>
         </div>
@@ -446,15 +458,22 @@ export default function PhotoCloudEnhanced({ scrollProgress }: PhotoCloudEnhance
         className="fixed inset-0 flex items-center justify-center pointer-events-none"
         style={{ opacity: thirdTextOpacity, zIndex: 100 }}
       >
-        <div className="text-center max-w-3xl px-6">
-          <div className="absolute inset-0 bg-gradient-radial from-black/80 via-black/60 to-transparent blur-3xl scale-150" />
-          <h2 className="text-3xl md:text-5xl font-normal text-white mb-6 relative" 
-              style={{ textShadow: '0 4px 30px rgba(0,0,0,0.9), 0 2px 10px rgba(0,0,0,0.8)' }}>
+        <div className="text-center max-w-3xl px-6 relative">
+          {/* 강화된 배경 블러 효과 */}
+          <div className="absolute inset-x-0 inset-y-[-100px] bg-black/90 blur-[100px] scale-150" />
+          <div className="absolute inset-x-0 inset-y-[-50px] bg-gradient-radial from-black via-black/80 to-transparent blur-2xl" />
+          <h2 className="text-3xl md:text-5xl font-bold text-white mb-6 relative drop-shadow-2xl" 
+              style={{ 
+                textShadow: '0 0 80px rgba(0,0,0,1), 0 0 40px rgba(0,0,0,1), 0 4px 20px rgba(0,0,0,1), 0 2px 10px rgba(0,0,0,1)',
+                WebkitTextStroke: '1px rgba(0,0,0,0.5)'
+              }}>
             비슷한 사진들을 그룹화하여<br />
             최고의 한 컷만 선별합니다
           </h2>
-          <p className="text-xl md:text-2xl text-gray-200 relative"
-             style={{ textShadow: '0 2px 20px rgba(0,0,0,0.9)' }}>
+          <p className="text-xl md:text-2xl text-gray-100 relative drop-shadow-xl"
+             style={{ 
+               textShadow: '0 0 40px rgba(0,0,0,1), 0 2px 20px rgba(0,0,0,1)'
+             }}>
             중복된 구도에서 가장 좋은 표정과 순간을 선택
           </p>
         </div>
@@ -465,14 +484,21 @@ export default function PhotoCloudEnhanced({ scrollProgress }: PhotoCloudEnhance
         className="fixed inset-0 flex items-center justify-center pointer-events-none"
         style={{ opacity: finalTextOpacity, zIndex: 100 }}
       >
-        <div className="text-center max-w-3xl px-6">
-          <div className="absolute inset-0 bg-gradient-radial from-black/80 via-black/60 to-transparent blur-3xl scale-150" />
-          <h2 className="text-3xl md:text-5xl font-normal text-white mb-6 relative" 
-              style={{ textShadow: '0 4px 30px rgba(0,0,0,0.9), 0 2px 10px rgba(0,0,0,0.8)' }}>
+        <div className="text-center max-w-3xl px-6 relative">
+          {/* 강화된 배경 블러 효과 */}
+          <div className="absolute inset-x-0 inset-y-[-100px] bg-black/90 blur-[100px] scale-150" />
+          <div className="absolute inset-x-0 inset-y-[-50px] bg-gradient-radial from-black via-black/80 to-transparent blur-2xl" />
+          <h2 className="text-3xl md:text-5xl font-bold text-white mb-6 relative drop-shadow-2xl" 
+              style={{ 
+                textShadow: '0 0 80px rgba(0,0,0,1), 0 0 40px rgba(0,0,0,1), 0 4px 20px rgba(0,0,0,1), 0 2px 10px rgba(0,0,0,1)',
+                WebkitTextStroke: '1px rgba(0,0,0,0.5)'
+              }}>
             AI가 선별한 베스트컷
           </h2>
-          <p className="text-xl md:text-2xl text-gray-200 relative"
-             style={{ textShadow: '0 2px 20px rgba(0,0,0,0.9)' }}>
+          <p className="text-xl md:text-2xl text-gray-100 relative drop-shadow-xl"
+             style={{ 
+               textShadow: '0 0 40px rgba(0,0,0,1), 0 2px 20px rgba(0,0,0,1)'
+             }}>
             {isMobile ? '100장' : '200장'}의 사진 중 가장 완벽한 {isMobile ? '10장' : '20장'}만 선별
           </p>
         </div>
