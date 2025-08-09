@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
+import SaaSDemo from "@/components/SaaSDemo";
 import CinematicPhotoFlow from "@/components/CinematicPhotoFlow";
 import PainPointsSection from "@/components/sections/PainPointsSection";
 import ValuePropositionSection from "@/components/sections/ValuePropositionSection";
@@ -10,8 +11,7 @@ import { ANIMATION_DURATIONS } from "@/constants/animation";
 
 export default function Home() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const experienceRef = useRef<HTMLElement>(null);
-  const [currentSection, setCurrentSection] = useState(0);
+  const saasRef = useRef<HTMLElement>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [showScrollHint, setShowScrollHint] = useState(true);
 
@@ -23,11 +23,8 @@ export default function Home() {
   // Track current section based on scroll
   useEffect(() => {
     const unsubscribe = scrollYProgress.on("change", (value) => {
-      const section = Math.floor(value * 5); // 5 sections total
-      setCurrentSection(Math.min(section, 4));
-
       // Hide scroll hint after first scroll
-      if (value > 0.05 && showScrollHint) {
+      if (value > 0.02 && showScrollHint) {
         setShowScrollHint(false);
       }
     });
@@ -86,131 +83,146 @@ export default function Home() {
           }}
         />
 
-        {/* Section Dots with labels */}
-        <div className="fixed right-8 top-1/2 -translate-y-1/2 z-50 md:flex flex-col gap-4 hidden">
-          {[
-            { id: 0, label: "시작" },
-            { id: 1, label: "체험" },
-            { id: 2, label: "고민" },
-            { id: 3, label: "해결" },
-            { id: 4, label: "신청" },
-          ].map((item) => (
-            <div key={item.id} className="relative group">
-              <button
-                onClick={() => {
-                  const targets = [0, window.innerHeight, window.innerHeight * 13, window.innerHeight * 14, window.innerHeight * 15];
-                  window.scrollTo({ top: targets[item.id], behavior: "smooth" });
-                }}
-                className={`w-3 h-3 rounded-full transition-all duration-300 ${
-                  item.id === currentSection ? "bg-white scale-125 shadow-lg shadow-white/50" : "bg-white/30 hover:bg-white/50"
-                }`}
-                aria-label={`Go to ${item.label}`}
-              />
-              <span className="absolute right-6 top-1/2 -translate-y-1/2 text-xs text-white/60 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                {item.label}
-              </span>
-            </div>
-          ))}
-        </div>
+        {/* Section Dots with labels - Removed as SaaS demo has its own navigation */}
 
-        {/* Section 1: Hero */}
-        <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
-          {/* Animated background gradient */}
-          <motion.div
-            className="absolute inset-0 opacity-30"
-            animate={{
-              background: [
-                "radial-gradient(circle at 20% 50%, #7c3aed 0%, transparent 50%)",
-                "radial-gradient(circle at 80% 50%, #ec4899 0%, transparent 50%)",
-                "radial-gradient(circle at 20% 50%, #7c3aed 0%, transparent 50%)",
-              ],
-            }}
-            transition={{ duration: 10, repeat: Infinity }}
-          />
-
-          <div className="text-center max-w-5xl px-6 relative z-10">
-            <motion.h1
-              className="text-5xl md:text-7xl font-bold mb-6"
-              initial={{ y: 30, opacity: 0, scale: 0.95 }}
-              whileInView={{ y: 0, opacity: 1, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{
-                duration: ANIMATION_DURATIONS.FADE_IN_SLOW,
-                type: "spring",
-                stiffness: 100,
+        {/* Section 1, 2 & 3: Hero + CinematicPhotoFlow + SaaS Demo */}
+        <section ref={saasRef} className="relative h-[900vh]">
+          <div className="sticky top-0 h-screen overflow-hidden">
+            {/* Hero content that fades as scroll progresses */}
+            <motion.div 
+              className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none"
+              style={{
+                opacity: useTransform(scrollYProgress, [0, 0.02, 0.04], [1, 0.5, 0]),
               }}
             >
-              결혼식 끝났다면
-              <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400">이제 사진 정리할 시간</span>
-            </motion.h1>
+              {/* Animated background gradient - darker and more subtle */}
+              <motion.div
+                className="absolute inset-0 opacity-20"
+                animate={{
+                  background: [
+                    "radial-gradient(circle at 20% 50%, #7c3aed 0%, transparent 70%)",
+                    "radial-gradient(circle at 80% 50%, #ec4899 0%, transparent 70%)",
+                    "radial-gradient(circle at 20% 50%, #7c3aed 0%, transparent 70%)",
+                  ],
+                }}
+                transition={{ duration: 10, repeat: Infinity }}
+              />
 
-            <motion.p
-              className="text-xl md:text-2xl text-gray-300 mb-8"
-              initial={{ y: 20, opacity: 0 }}
-              whileInView={{ y: 0, opacity: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.2, duration: ANIMATION_DURATIONS.FADE_IN_SLOW }}
-            >
-              베스트컷만 골라 스튜디오로 보내세요
-            </motion.p>
-
-            <motion.div className="flex flex-col gap-4" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.4 }}>
-              <motion.a
-                href="#cta-section"
-                className="inline-flex items-center justify-center px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium rounded-xl transition-all transform hover:scale-[1.02] mx-auto shadow-lg shadow-purple-600/30 hover:shadow-xl hover:shadow-purple-600/40"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <span className="mr-2">사전 신청하기</span>
-                <motion.svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  animate={{ x: [0, 5, 0] }}
-                  transition={{ duration: 1.5, repeat: Infinity }}
+              <div className="text-center max-w-5xl px-6 relative">
+                <motion.h1
+                  className="text-5xl md:text-7xl font-bold mb-6"
+                  initial={{ y: 30, opacity: 0, scale: 0.95 }}
+                  animate={{ y: 0, opacity: 1, scale: 1 }}
+                  transition={{
+                    duration: ANIMATION_DURATIONS.FADE_IN_SLOW,
+                    type: "spring",
+                    stiffness: 100,
+                  }}
+                  style={{
+                    y: useTransform(scrollYProgress, [0, 0.1], [0, -300]),
+                  }}
                 >
-                  <path d="M5 12h14M12 5l7 7-7 7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                </motion.svg>
-              </motion.a>
+                  혹시 이런 서비스가 있다면
+                  <br />
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400">어떠실까요?</span>
+                </motion.h1>
 
-              <AnimatePresence>
-                {showScrollHint && (
-                  <motion.div className="text-sm text-gray-400" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: 0.5 }}>
-                    <p className="mb-2">아래로 스크롤하여 체험해보세요</p>
-                    <motion.div className="mt-4 inline-block" animate={{ y: [0, 12, 0] }} transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}>
-                      <div className="relative">
-                        <motion.div
-                          className="absolute inset-0 bg-white/20 rounded-full blur-xl"
-                          animate={{ scale: [1, 1.5, 1], opacity: [0.5, 0, 0.5] }}
-                          transition={{ repeat: Infinity, duration: 1.8 }}
-                        />
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="mx-auto relative">
-                          <path d="M12 5v14M5 12l7 7 7-7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </div>
-                    </motion.div>
-                    <p className="text-xs text-gray-600 mt-2">또는 Space/↓ 키를 누르세요</p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                <motion.p
+                  className="text-xl md:text-2xl text-gray-300 mb-8"
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.2, duration: ANIMATION_DURATIONS.FADE_IN_SLOW }}
+                  style={{
+                    y: useTransform(scrollYProgress, [0, 0.1], [0, -300]),
+                  }}
+                >
+                  베스트컷만 골라 스튜디오로 보내세요
+                </motion.p>
+
+                <motion.div 
+                  className="flex flex-col gap-4 pointer-events-auto" 
+                  initial={{ opacity: 0 }} 
+                  animate={{ opacity: 1 }} 
+                  transition={{ delay: 0.4 }}
+                  style={{
+                    opacity: useTransform(scrollYProgress, [0, 0.02, 0.04], [1, 0.3, 0]),
+                    y: useTransform(scrollYProgress, [0, 0.1], [0, -300]),
+                  }}>
+                  <motion.a
+                    href="#cta-section"
+                    className="inline-flex items-center justify-center px-8 py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium rounded-xl transition-all transform hover:scale-[1.02] mx-auto shadow-lg shadow-purple-600/30 hover:shadow-xl hover:shadow-purple-600/40"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    <span className="mr-2">사전 신청하기</span>
+                    <motion.svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      animate={{ x: [0, 5, 0] }}
+                      transition={{ duration: 1.5, repeat: Infinity }}
+                    >
+                      <path d="M5 12h14M12 5l7 7-7 7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </motion.svg>
+                  </motion.a>
+
+                  <AnimatePresence>
+                    {showScrollHint && (
+                      <motion.div className="text-sm text-gray-400" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: 0.5 }}>
+                        <p className="mb-2">아래로 스크롤하여 체험해보세요</p>
+                        <motion.div className="mt-4 inline-block" animate={{ y: [0, 12, 0] }} transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}>
+                          <div className="relative">
+                            <motion.div
+                              className="absolute inset-0 bg-white/20 rounded-full blur-xl"
+                              animate={{ scale: [1, 1.5, 1], opacity: [0.5, 0, 0.5] }}
+                              transition={{ repeat: Infinity, duration: 1.8 }}
+                            />
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" className="mx-auto relative">
+                              <path d="M12 5v14M5 12l7 7 7-7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                            </svg>
+                          </div>
+                        </motion.div>
+                        <p className="text-xs text-gray-600 mt-2">또는 Space/↓ 키를 누르세요</p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              </div>
             </motion.div>
-          </div>
-        </section>
 
-        {/* Section 2: Cinematic Photo Flow - Extended Experience */}
-        <section ref={experienceRef} className="relative h-[1200vh]">
-          <div className="sticky top-0 h-screen overflow-hidden">
-            <CinematicPhotoFlow
-              scrollProgress={
-                useScroll({
-                  target: experienceRef,
-                  offset: ["start start", "end end"],
-                }).scrollYProgress
-              }
-            />
+            {/* CinematicPhotoFlow - appears after Hero, transitions to SaaS Demo */}
+            <motion.div
+              className="absolute inset-0 z-10"
+              style={{
+                opacity: useTransform(scrollYProgress, 
+                  [0.02, 0.04, 0.18, 0.22], 
+                  [0, 1, 1, 0]
+                ),
+                pointerEvents: "none"
+              }}
+            >
+              <CinematicPhotoFlow 
+                scrollProgress={useTransform(scrollYProgress, [0.04, 0.22], [0, 1])}
+              />
+            </motion.div>
+
+            {/* SaaS Demo that appears after photo flow completes */}
+            <motion.div
+              style={{
+                opacity: useTransform(scrollYProgress, 
+                  [0.18, 0.22, 0.24], 
+                  [0, 0, 1]
+                ),
+              }}
+            >
+              <SaaSDemo
+                scrollProgress={
+                  useTransform(scrollYProgress, [0.22, 1], [0, 1])
+                }
+              />
+            </motion.div>
           </div>
         </section>
 

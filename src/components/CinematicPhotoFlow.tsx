@@ -3,33 +3,25 @@
 import { motion, MotionValue, useTransform, AnimatePresence } from "framer-motion";
 import { useMemo, useEffect, useState, useRef, memo } from "react";
 import Image from "next/image";
+import { SafariBrowserSimple } from "./SafariBrowserSimple";
 
 interface CinematicPhotoFlowProps {
   scrollProgress: MotionValue<number>;
 }
 
-// 확장된 스크롤 타이밍 - 더 천천히 진행
+// 스크롤 타이밍 - Safari 브라우저가 나타나고 사진이 들어감
 const SCROLL_SECTIONS = {
-  // Phase 1: 무한 스크롤 (50%) - 더 길게
+  // Phase 1: 무한 스크롤 (50%) - 막막함을 느끼도록
   INFINITE_SCROLL: { start: 0.0, end: 0.5 },
   
-  // Phase 2: 혼돈과 흩어짐 (10%)
-  SCATTER_CHAOS: { start: 0.5, end: 0.6 },
+  // Phase 2: 혼돈과 흩어짐 (20%) - 정리 불가능함을 강조
+  SCATTER_CHAOS: { start: 0.5, end: 0.7 },
   
-  // Phase 3: AI 정렬 시작 (8%)
-  AI_ORGANIZE: { start: 0.6, end: 0.68 },
+  // Phase 3: Safari 등장 (10%) - 브라우저가 나타남
+  SAFARI_APPEARS: { start: 0.7, end: 0.8 },
   
-  // Phase 4: 그룹화 (8%)
-  GROUP_SIMILAR: { start: 0.68, end: 0.76 },
-  
-  // Phase 5: 선택 (8%)
-  SELECT_BEST: { start: 0.76, end: 0.84 },
-  
-  // Phase 6: 폴더로 모으기 (8%)
-  COLLECT_FOLDER: { start: 0.84, end: 0.92 },
-  
-  // Phase 7: ZIP 생성 (8%)
-  CREATE_ZIP: { start: 0.92, end: 1.0 },
+  // Phase 4: 사진이 Safari로 (20%) - 모든 사진이 브라우저로 들어감
+  INTO_SAFARI: { start: 0.8, end: 1.0 },
 };
 
 // 사진 데이터 생성
@@ -79,6 +71,16 @@ const generatePhotos = (count: number) => {
   });
 };
 
+interface Photo {
+  id: number;
+  gradient: string;
+  scene: string;
+  groupId: number;
+  indexInGroup: number;
+  isSelected: boolean;
+  quality: number;
+}
+
 // 개별 사진 컴포넌트 - 성능 최적화
 const PhotoCard = memo(({ 
   photo, 
@@ -90,7 +92,7 @@ const PhotoCard = memo(({
   selectedPhotos,
   isVisible
 }: {
-  photo: any;
+  photo: Photo;
   index: number;
   phase: number;
   scrollValue: number;
@@ -100,7 +102,6 @@ const PhotoCard = memo(({
   isVisible: boolean;
 }) => {
   const isSelected = selectedPhotos.includes(index);
-  const selectedIndex = selectedPhotos.indexOf(index);
   
   // Phase 1 이후에는 가시성 체크
   if (phase > 0 && !isVisible && !isSelected) {
@@ -135,92 +136,44 @@ const PhotoCard = memo(({
     }
   } 
   else if (phase === 1) {
-    // 흩어짐 - 단순한 랜덤 배치
-    const spread = 400;
+    // 흩어짐 - 막막함을 강조하는 랜덤 배치
+    const spread = 500;
     const seed = index * 137.5; // 황금각을 사용한 균등 분포
     x = (Math.sin(seed) * spread);
-    y = (Math.cos(seed * 0.7) * spread * 0.6); // y축은 좀 더 좁게
-    rotate = ((index * 15) % 60) - 30; // -30도에서 30도 사이의 작은 회전
-    scale = 0.7 + (index % 4) * 0.1; // 0.7 ~ 1.0 사이의 크기
-    opacity = 0.85;
+    y = (Math.cos(seed * 0.7) * spread * 0.7);
+    rotate = ((index * 15) % 60) - 30;
+    scale = 0.6 + (index % 5) * 0.15;
+    opacity = 0.9;
   }
   else if (phase === 2) {
-    // AI 정렬 시작
-    const gridCols = 8;
-    const gridRow = Math.floor(index / gridCols);
-    const gridCol = index % gridCols;
-    x = (gridCol - 3.5) * 100;
-    y = (gridRow - 2) * 120;
-    rotate = 0;
-    scale = 0.8;
-    opacity = 0.85;
+    // Safari 등장 - 사진들은 흩어진 상태 유지
+    const spread = 500;
+    const seed = index * 137.5;
+    x = (Math.sin(seed) * spread);
+    y = (Math.cos(seed * 0.7) * spread * 0.7);
+    rotate = ((index * 15) % 60) - 30;
+    scale = 0.6 + (index % 5) * 0.15;
+    opacity = 0.9;
   }
   else if (phase === 3) {
-    // 그룹화 - 유사한 사진끼리 모임
-    const groupX = (photo.groupId % 4 - 1.5) * 250;
-    const groupY = (Math.floor(photo.groupId / 4) - 1) * 200;
-    const offsetX = (photo.indexInGroup - 2) * 30;
-    const offsetY = photo.indexInGroup * 5;
+    // Safari로 수렴 - 모든 사진이 브라우저 중앙으로 빨려들어감
+    const progress = (scrollValue - SCROLL_SECTIONS.INTO_SAFARI.start) / 
+                    (SCROLL_SECTIONS.INTO_SAFARI.end - SCROLL_SECTIONS.INTO_SAFARI.start);
     
-    x = groupX + offsetX;
-    y = groupY + offsetY;
-    rotate = photo.indexInGroup * 3 - 6;
-    scale = photo.isSelected ? 0.9 : 0.75;
-    opacity = photo.isSelected ? 1 : 0.7;
-    zIndex = photo.isSelected ? 10 : photo.indexInGroup;
-  }
-  else if (phase === 4) {
-    // 선택 - 베스트샷만 앞으로
-    if (isSelected) {
-      const cols = 5;
-      const row = Math.floor(selectedIndex / cols);
-      const col = selectedIndex % cols;
-      x = (col - 2) * 140;
-      y = (row - 0.5) * 180;
-      scale = 1.2;
-      rotate = 0;
-      opacity = 1;
-      zIndex = 20;
-    } else {
-      // 선택되지 않은 사진은 뒤로 희미하게
-      x = photo.groupId * 10 - 200;
-      y = photo.groupId * 5;
-      scale = 0.4;
-      opacity = 0.2;
-      zIndex = 1;
-    }
-  }
-  else if (phase === 5) {
-    // 폴더로 모으기
-    if (isSelected) {
-      // 폴더 중앙으로 수렴
-      const progress = (scrollValue - SCROLL_SECTIONS.COLLECT_FOLDER.start) / 
-                      (SCROLL_SECTIONS.COLLECT_FOLDER.end - SCROLL_SECTIONS.COLLECT_FOLDER.start);
-      const targetX = 0;
-      const targetY = 50;
-      
-      x = x * (1 - progress) + targetX * progress;
-      y = y * (1 - progress) + targetY * progress;
-      scale = 1.2 * (1 - progress) + 0.3 * progress;
-      rotate = selectedIndex * 2 * (1 - progress);
-      opacity = 1;
-      zIndex = 20 - selectedIndex;
-    } else {
-      opacity = 0;
-    }
-  }
-  else if (phase === 6) {
-    // ZIP 생성
-    if (isSelected) {
-      x = 0;
-      y = 50;
-      scale = 0.1;
-      rotate = 0;
-      opacity = 0.5;
-      zIndex = 1;
-    } else {
-      opacity = 0;
-    }
+    // 시작 위치 (흩어진 상태)
+    const startX = (Math.sin(index * 137.5) * 500);
+    const startY = (Math.cos(index * 137.5 * 0.7) * 350);
+    
+    // 목표 위치 (Safari 브라우저 중앙으로)
+    const targetX = (Math.random() - 0.5) * 20; // 브라우저 중앙에 약간의 랜덤성
+    const targetY = -50; // 브라우저 중앙 높이
+    
+    x = startX * (1 - progress) + targetX * progress;
+    y = startY * (1 - progress) + targetY * progress;
+    scale = (0.6 + (index % 5) * 0.15) * (1 - progress * 0.9) + 0.02 * progress;
+    rotate = (((index * 15) % 60) - 30) * (1 - progress);
+    opacity = 0.9 * (1 - progress * 0.9); // 브라우저에 들어가면서 사라짐
+    zIndex = totalPhotos - index;
   }
   
   return (
@@ -254,17 +207,6 @@ const PhotoCard = memo(({
         <span className="text-3xl">{photo.scene}</span>
       </div>
       
-      {/* 선택 마크 */}
-      {isSelected && phase >= 4 && phase < 6 && (
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          className="absolute -top-2 -right-2 w-8 h-8 bg-yellow-400 rounded-full 
-                     flex items-center justify-center shadow-lg"
-        >
-          <span className="text-white font-bold">✓</span>
-        </motion.div>
-      )}
     </motion.div>
   );
 });
@@ -272,7 +214,7 @@ const PhotoCard = memo(({
 PhotoCard.displayName = 'PhotoCard';
 
 // PhotoCard의 props 비교 함수 - 불필요한 리렌더링 방지
-const areEqual = (prevProps: any, nextProps: any) => {
+const areEqual = (prevProps: Parameters<typeof PhotoCard>[0], nextProps: Parameters<typeof PhotoCard>[0]) => {
   // phase가 변하면 리렌더링
   if (prevProps.phase !== nextProps.phase) return false;
   
@@ -295,49 +237,6 @@ const areEqual = (prevProps: any, nextProps: any) => {
 
 const OptimizedPhotoCard = memo(PhotoCard, areEqual);
 
-// 폴더 아이콘 컴포넌트
-const FolderIcon = ({ progress }: { progress: number }) => {
-  return (
-    <motion.div
-      className="absolute"
-      initial={{ opacity: 0, scale: 0 }}
-      animate={{
-        opacity: progress > 0.85 ? 1 : 0,
-        scale: progress > 0.85 ? 1 + (progress - 0.85) * 2 : 0,
-        y: 0,
-      }}
-      transition={{ type: "spring", stiffness: 100 }}
-      style={{ zIndex: 30 }}
-    >
-      <div className="relative">
-        {/* 폴더 본체 */}
-        <div className="w-48 h-36 bg-gradient-to-br from-yellow-400 to-amber-500 
-                        rounded-lg shadow-2xl flex items-center justify-center">
-          <span className="text-6xl">📁</span>
-        </div>
-        
-        {/* ZIP 변환 애니메이션 */}
-        {progress > 0.95 && (
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className="absolute inset-0 bg-gradient-to-br from-green-400 to-emerald-500 
-                       rounded-lg flex items-center justify-center"
-          >
-            <span className="text-6xl">🗜️</span>
-            <motion.span 
-              className="absolute bottom-2 right-2 text-white font-bold text-sm"
-              animate={{ opacity: [0, 1, 0] }}
-              transition={{ repeat: Infinity, duration: 1 }}
-            >
-              ZIP
-            </motion.span>
-          </motion.div>
-        )}
-      </div>
-    </motion.div>
-  );
-};
 
 export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlowProps) {
   const [windowHeight, setWindowHeight] = useState(1080);
@@ -402,21 +301,15 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
     const unsubscribe = scrollProgress.on("change", (value) => {
       setScrollValue(value);
       
-      // Phase 결정
+      // Phase 결정 (4단계)
       if (value < SCROLL_SECTIONS.SCATTER_CHAOS.start) {
         setPhase(0); // 무한 스크롤
-      } else if (value < SCROLL_SECTIONS.AI_ORGANIZE.start) {
+      } else if (value < SCROLL_SECTIONS.SAFARI_APPEARS.start) {
         setPhase(1); // 흩어짐
-      } else if (value < SCROLL_SECTIONS.GROUP_SIMILAR.start) {
-        setPhase(2); // AI 정렬
-      } else if (value < SCROLL_SECTIONS.SELECT_BEST.start) {
-        setPhase(3); // 그룹화
-      } else if (value < SCROLL_SECTIONS.COLLECT_FOLDER.start) {
-        setPhase(4); // 선택
-      } else if (value < SCROLL_SECTIONS.CREATE_ZIP.start) {
-        setPhase(5); // 폴더로 모으기
+      } else if (value < SCROLL_SECTIONS.INTO_SAFARI.start) {
+        setPhase(2); // Safari 등장
       } else {
-        setPhase(6); // ZIP 생성
+        setPhase(3); // Safari로 수렴
       }
     });
     
@@ -429,34 +322,17 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
     [0, 0.3, 0.7, 0.6, 0.2, 0]
   );
   
-  // 메시지 텍스트 - phase별로 명확한 구분
+  // 메시지 텍스트 - 막막함에서 솔루션으로
   const messages = [
-    { title: "결혼식 치르느라 고생하셨죠?", subtitle: "이제 스튜디오로 보낼 사진을 골라야 합니다" },  // phase 0: 무한 스크롤
-    { title: "이 많은 사진을 언제 다...", subtitle: "흐릿한 사진, 눈 감은 사진, 비슷한 구도들..." },  // phase 1: 문제 인식
-    { title: "자동으로 분석합니다", subtitle: "품질과 구도를 빠르게 평가 중" },  // phase 2: 분석 시작
-    { title: "비슷한 사진들 정리", subtitle: "같은 순간을 여러 각도로 찍은 사진들" },  // phase 3: 그룹화
-    { title: "베스트 컷 선별", subtitle: "각 순간의 가장 완벽한 한 장" },  // phase 4: 선택
-    { title: "정리 완료", subtitle: "스튜디오로 보낼 사진이 준비되었습니다" },  // phase 5: 수집
-    { title: "완료!", subtitle: "이제 스튜디오로 보내기만 하면 됩니다" },  // phase 6: 완료
+    { title: "3,500장의 사진...", subtitle: "스튜디오로 보낼 사진을 골라야 합니다" },  // phase 0: 무한 스크롤
+    { title: "이 많은 사진을 언제 다...", subtitle: "흐릿한 사진, 눈 감은 사진, 비슷한 구도들..." },  // phase 1: 막막함
+    { title: "AI가 모두 처리합니다", subtitle: "단 5분이면 베스트컷 선별 완료" },  // phase 2: Safari 등장
+    { title: "", subtitle: "" },  // phase 3: 사진이 Safari로 들어가는 중
   ];
   
   return (
     <div className="relative w-full h-full overflow-hidden bg-black">
       
-      {/* AI 스캔 라인 효과 */}
-      {phase === 2 && (
-        <motion.div
-          className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent pointer-events-none"
-          initial={{ top: -10 }}
-          animate={{ top: windowHeight + 10 }}
-          transition={{
-            duration: 2,
-            repeat: Infinity,
-            ease: "linear"
-          }}
-          style={{ zIndex: 50 }}
-        />
-      )}
       {/* 사진 컨테이너 */}
       <div className="absolute inset-0 flex items-center justify-center">
         <AnimatePresence>
@@ -474,9 +350,6 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
             />
           ))}
         </AnimatePresence>
-        
-        {/* 폴더 아이콘 */}
-        <FolderIcon progress={scrollValue} />
       </div>
       
       {/* 배경 오버레이 - 동적으로 변하는 어둡기 효과 */}
@@ -485,11 +358,53 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
         style={{ opacity: bgOpacity }}
       />
       
-      {/* 텍스트 오버레이 - phase 4까지는 중앙, 5-6에서는 상단 */}
+      {/* Safari 브라우저 - phase 2에서 등장 */}
+      {phase >= 2 && (
+        <motion.div
+          className="absolute inset-0 flex items-center justify-center z-35 pointer-events-none"
+          initial={{ scale: 0, opacity: 0 }}
+          animate={{ 
+            scale: phase >= 2 ? 1 : 0,
+            opacity: phase >= 2 ? 1 : 0,
+          }}
+          transition={{ duration: 0.8, ease: "easeOut" }}
+        >
+          <div className="w-[90%] max-w-6xl">
+            <SafariBrowserSimple url="app.selectfolio.ai">
+              <div className="h-[600px] bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+                {phase === 3 && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.5 }}
+                    className="text-center"
+                  >
+                    <div className="text-6xl mb-4">📸</div>
+                    <p className="text-2xl text-gray-700 font-medium">사진 업로드 중...</p>
+                    <motion.div 
+                      className="mt-4 w-64 h-2 bg-gray-200 rounded-full overflow-hidden mx-auto"
+                    >
+                      <motion.div
+                        className="h-full bg-gradient-to-r from-purple-500 to-pink-500"
+                        initial={{ width: 0 }}
+                        animate={{ width: "100%" }}
+                        transition={{ duration: 1.5, ease: "linear" }}
+                      />
+                    </motion.div>
+                  </motion.div>
+                )}
+              </div>
+            </SafariBrowserSimple>
+          </div>
+        </motion.div>
+      )}
+      
+      {/* 텍스트 오버레이 */}
       <motion.div 
         className="absolute inset-0 flex items-center justify-center pointer-events-none z-40"
         animate={{
-          y: phase >= 5 ? -200 : 0
+          y: phase >= 2 ? -250 : 0,
+          opacity: phase === 3 ? 0 : 1
         }}
         transition={{ duration: 0.5, ease: "easeInOut" }}
       >
@@ -541,32 +456,6 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
               </svg>
             </motion.div>
           </div>
-        </motion.div>
-      )}
-      
-      {/* 사운드 인디케이터 (시뮬레이션) */}
-      {phase === 2 && (
-        <motion.div
-          className="absolute top-8 right-8 flex items-center gap-2 text-cyan-400 z-50"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: [0, 1, 1, 0] }}
-          transition={{ duration: 2 }}
-        >
-          <motion.div
-            className="flex gap-1"
-            animate={{ scale: [1, 1.2, 1] }}
-            transition={{ duration: 0.5, repeat: Infinity }}
-          >
-            {[...Array(3)].map((_, i) => (
-              <motion.div
-                key={`sound-${i}`}
-                className="w-1 h-4 bg-cyan-400"
-                animate={{ height: [16, 8 + (i * 4), 16] }}
-                transition={{ duration: 0.3, repeat: Infinity, delay: i * 0.1 }}
-              />
-            ))}
-          </motion.div>
-          <span className="text-xs">AI 분석 중...</span>
         </motion.div>
       )}
     </div>
