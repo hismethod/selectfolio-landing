@@ -69,8 +69,8 @@ export default function SaaSDemo({ scrollProgress }: SaaSDemoProps) {
       if (!isInSection) return;
       
       // Check scroll position
-      const scrollY = window.scrollY - section.offsetTop;
-      const scrollProgress = scrollY / (section.scrollHeight - window.innerHeight);
+      const scrollY = window.scrollY - (section as HTMLElement).offsetTop;
+      const scrollProgress = scrollY / ((section as HTMLElement).scrollHeight - window.innerHeight);
       
       // Get current step from ref
       const current = currentStepRef.current;
@@ -101,7 +101,7 @@ export default function SaaSDemo({ scrollProgress }: SaaSDemoProps) {
             if (current === 0 && scrollProgress < 0.15) {
               isAnimatingRef.current = true;
               window.scrollTo({
-                top: section.offsetTop,
+                top: (section as HTMLElement).offsetTop,
                 behavior: 'smooth'
               });
               setTimeout(() => { isAnimatingRef.current = false; }, 800);
@@ -120,7 +120,7 @@ export default function SaaSDemo({ scrollProgress }: SaaSDemoProps) {
           const stepSize = 0.14;
           const targetProgress = baseOffset + (nextStep * stepSize);
           const totalHeight = section.scrollHeight - window.innerHeight;
-          const targetY = totalHeight * targetProgress + section.offsetTop;
+          const targetY = totalHeight * targetProgress + (section as HTMLElement).offsetTop;
           
           window.scrollTo({
             top: targetY,
@@ -160,7 +160,7 @@ export default function SaaSDemo({ scrollProgress }: SaaSDemoProps) {
       scale: 1,
       transition: {
         duration: 0.5,
-        ease: "easeOut",
+        ease: "easeOut" as const,
         staggerChildren: 0.1
       }
     },
@@ -274,7 +274,7 @@ export default function SaaSDemo({ scrollProgress }: SaaSDemoProps) {
                       if (section) {
                         const totalHeight = section.scrollHeight - window.innerHeight;
                         window.scrollTo({
-                          top: totalHeight * scrollTo + section.offsetTop,
+                          top: totalHeight * scrollTo + (section as HTMLElement).offsetTop,
                           behavior: 'smooth'
                         });
                       }
