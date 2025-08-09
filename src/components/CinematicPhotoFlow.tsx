@@ -335,6 +335,9 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
     [photos]
   );
   
+  // 파티클 효과를 위한 상태
+  const [showParticles, setShowParticles] = useState(false);
+  
   // Phase에 따라 표시할 사진 결정 (눈속임 최적화)
   const visiblePhotosIndices = useMemo(() => {
     if (phase === 0) {
@@ -378,18 +381,25 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
       // Phase 결정
       if (value < SCROLL_SECTIONS.SCATTER_CHAOS.start) {
         setPhase(0); // 무한 스크롤
+        setShowParticles(false);
       } else if (value < SCROLL_SECTIONS.AI_ORGANIZE.start) {
         setPhase(1); // 흩어짐
+        setShowParticles(true);
       } else if (value < SCROLL_SECTIONS.GROUP_SIMILAR.start) {
         setPhase(2); // AI 정렬
+        setShowParticles(true);
       } else if (value < SCROLL_SECTIONS.SELECT_BEST.start) {
         setPhase(3); // 그룹화
+        setShowParticles(false);
       } else if (value < SCROLL_SECTIONS.COLLECT_FOLDER.start) {
         setPhase(4); // 선택
+        setShowParticles(false);
       } else if (value < SCROLL_SECTIONS.CREATE_ZIP.start) {
         setPhase(5); // 폴더로 모으기
+        setShowParticles(false);
       } else {
         setPhase(6); // ZIP 생성
+        setShowParticles(false);
       }
     });
     
@@ -415,6 +425,67 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
   
   return (
     <div className="relative w-full h-full overflow-hidden bg-black">
+      {/* AI 파티클 효과 */}
+      {showParticles && (
+        <div className="absolute inset-0 pointer-events-none">
+          {[...Array(20)].map((_, i) => {
+            // Use deterministic values based on index
+            const startX = ((i * 41) % windowWidth);
+            const startY = ((i * 67) % windowHeight);
+            const duration = 3 + (i % 2);
+            const delay = (i % 2) * 0.5;
+            
+            return (
+              <motion.div
+                key={`particle-${i}`}
+                className="absolute w-1 h-1 bg-blue-400 rounded-full"
+                initial={{ 
+                  x: startX,
+                  y: startY,
+                  opacity: 0
+                }}
+                animate={{
+                  x: [
+                    startX,
+                    ((i * 79) % windowWidth),
+                    ((i * 103) % windowWidth),
+                    startX
+                  ],
+                  y: [
+                    startY,
+                    ((i * 89) % windowHeight),
+                    ((i * 113) % windowHeight),
+                    startY
+                  ],
+                  opacity: [0, 0.8, 0.8, 0],
+                  scale: [0, 1.5, 1.5, 0]
+                }}
+                transition={{
+                  duration: duration,
+                  repeat: Infinity,
+                  delay: delay,
+                  ease: "linear"
+                }}
+              />
+            );
+          })}
+        </div>
+      )}
+      
+      {/* AI 스캔 라인 효과 */}
+      {phase === 2 && (
+        <motion.div
+          className="absolute left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent pointer-events-none"
+          initial={{ top: -10 }}
+          animate={{ top: windowHeight + 10 }}
+          transition={{
+            duration: 2,
+            repeat: Infinity,
+            ease: "linear"
+          }}
+          style={{ zIndex: 50 }}
+        />
+      )}
       {/* 사진 컨테이너 */}
       <div className="absolute inset-0 flex items-center justify-center">
         <AnimatePresence>
@@ -446,29 +517,79 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
       {/* 텍스트 오버레이 */}
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-40">
         <div className="text-center">
+          {/* Phase 인디케이터 */}
+          {phase > 0 && phase < 6 && (
+            <motion.div
+              className="absolute -top-20 left-1/2 -translate-x-1/2 flex gap-2"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+            >
+              {[1, 2, 3, 4, 5].map((i) => (
+                <motion.div
+                  key={`indicator-${i}`}
+                  className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                    i <= phase ? 'bg-purple-400' : 'bg-gray-600'
+                  }`}
+                  animate={{
+                    scale: i === phase ? [1, 1.5, 1] : 1
+                  }}
+                  transition={{
+                    duration: 0.5,
+                    repeat: i === phase ? Infinity : 0
+                  }}
+                />
+              ))}
+            </motion.div>
+          )}
           <motion.h2 
             className="text-5xl md:text-7xl font-bold mb-4 text-white"
-            animate={{ opacity: phase < 6 ? 1 : 0.3 }}
+            key={`title-${phase}`}
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: phase < 6 ? 1 : 0.3 }}
+            exit={{ y: -20, opacity: 0 }}
+            transition={{ duration: 0.5 }}
           >
             {messages[phase].title}
           </motion.h2>
           <motion.p 
             className="text-xl md:text-2xl text-gray-300"
-            animate={{ opacity: phase < 6 ? 1 : 0.5 }}
+            key={`subtitle-${phase}`}
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: phase < 6 ? 1 : 0.5 }}
+            exit={{ y: -20, opacity: 0 }}
+            transition={{ duration: 0.5, delay: 0.1 }}
           >
             {messages[phase].subtitle}
           </motion.p>
           
           {/* 진행 바 */}
           <motion.div 
-            className="mt-8 w-64 h-2 bg-gray-800 rounded-full mx-auto overflow-hidden"
+            className="mt-8 w-64 h-2 bg-gray-800 rounded-full mx-auto overflow-hidden relative"
             initial={{ opacity: 0 }}
             animate={{ opacity: phase > 0 ? 1 : 0 }}
           >
             <motion.div
-              className="h-full bg-gradient-to-r from-blue-500 to-purple-500"
+              className="h-full bg-gradient-to-r from-blue-500 to-purple-500 relative"
               style={{ width: useTransform(scrollProgress, [0.4, 1], ["0%", "100%"]) }}
-            />
+            >
+              {/* 진행바 끝 글로우 효과 */}
+              <motion.div
+                className="absolute right-0 top-0 w-4 h-full bg-white/50 blur-md"
+                animate={{ opacity: [0.5, 1, 0.5] }}
+                transition={{ duration: 1, repeat: Infinity }}
+              />
+            </motion.div>
+            
+            {/* 퍼센트 표시 */}
+            {phase > 1 && phase < 6 && (
+              <motion.span
+                className="absolute -top-6 left-1/2 -translate-x-1/2 text-xs text-gray-400"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+              >
+                {Math.round(((phase - 1) / 5) * 100)}%
+              </motion.span>
+            )}
           </motion.div>
           
           {/* 최종 CTA */}
@@ -495,16 +616,53 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
       {/* 스크롤 힌트 (처음에만) */}
       {phase === 0 && (
         <motion.div
-          className="absolute bottom-8 left-1/2 -translate-x-1/2 text-gray-400"
+          className="absolute bottom-8 left-1/2 -translate-x-1/2 text-gray-400 z-50"
           animate={{ opacity: [0.3, 1, 0.3] }}
           transition={{ repeat: Infinity, duration: 2 }}
         >
           <div className="flex flex-col items-center gap-2">
-            <span className="text-sm">계속 스크롤하세요</span>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path d="M12 5v14M5 12l7 7 7-7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
+            <motion.span 
+              className="text-sm"
+              animate={{ scale: [1, 1.05, 1] }}
+              transition={{ duration: 2, repeat: Infinity }}
+            >
+              계속 스크롤하세요
+            </motion.span>
+            <motion.div
+              animate={{ y: [0, 5, 0] }}
+              transition={{ duration: 1.5, repeat: Infinity }}
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M12 5v14M5 12l7 7 7-7" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+            </motion.div>
           </div>
+        </motion.div>
+      )}
+      
+      {/* 사운드 인디케이터 (시뮬레이션) */}
+      {phase === 2 && (
+        <motion.div
+          className="absolute top-8 right-8 flex items-center gap-2 text-cyan-400 z-50"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: [0, 1, 1, 0] }}
+          transition={{ duration: 2 }}
+        >
+          <motion.div
+            className="flex gap-1"
+            animate={{ scale: [1, 1.2, 1] }}
+            transition={{ duration: 0.5, repeat: Infinity }}
+          >
+            {[...Array(3)].map((_, i) => (
+              <motion.div
+                key={`sound-${i}`}
+                className="w-1 h-4 bg-cyan-400"
+                animate={{ height: [16, 8 + (i * 4), 16] }}
+                transition={{ duration: 0.3, repeat: Infinity, delay: i * 0.1 }}
+              />
+            ))}
+          </motion.div>
+          <span className="text-xs">AI 분석 중...</span>
         </motion.div>
       )}
     </div>
