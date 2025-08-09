@@ -26,14 +26,14 @@ export default function ValuePropositionSection() {
       description: "일주일 작업을 단 5분만에 완성"
     },
     {
-      icon: "✨",
-      title: "프리미엄 품질",
-      description: "AI가 선별한 최고의 순간들"
+      icon: "🎯",
+      title: "스마트한 선별",
+      description: "흐린 사진과 중복 자동 제거"
     },
     {
-      icon: "🎯",
-      title: "정확한 큐레이션",
-      description: "중복 제거, 품질 검사, 감정 분석"
+      icon: "✅",
+      title: "최종 선택은 여러분이",
+      description: "추천된 사진 중에서 마음에 드는 것만 선택"
     }
   ];
   
@@ -69,11 +69,10 @@ export default function ValuePropositionSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
         >
-          왜{" "}
+          스튜디오에 보내기 전에{" "}
           <span className={`text-transparent bg-clip-text bg-gradient-to-r ${LAYOUT.COLORS.GRADIENT_PRIMARY} font-normal inline-block`}>
-            AI 큐레이션
+            알아두면 좋은 것
           </span>
-          이 필요할까요?
         </motion.h2>
         
         <motion.p 
@@ -83,7 +82,7 @@ export default function ValuePropositionSection() {
           viewport={{ once: true }}
           transition={{ delay: 0.2 }}
         >
-          기존 서비스와는 차원이 다른 가치를 경험하세요
+          시간과 비용, 둘 다 아낄 수 있는 방법이 있습니다
         </motion.p>
         
         {/* Benefits Grid with enhanced interactions */}
@@ -242,7 +241,7 @@ export default function ValuePropositionSection() {
               viewport={{ once: true }}
               transition={{ delay: 0.8 }}
             >
-              <p className="text-sm text-purple-400 mb-2 font-semibold">AI 큐레이션</p>
+              <p className="text-sm text-purple-400 mb-2 font-semibold">자동 선별 서비스</p>
               <motion.div 
                 className={`text-4xl font-bold ${LAYOUT.COLORS.TEXT_PURPLE} relative`}
                 animate={{ scale: [1, 1.1, 1] }}
@@ -279,7 +278,7 @@ export default function ValuePropositionSection() {
           </motion.div>
         </motion.div>
         
-        {/* Call to action hint */}
+        {/* Simple hint */}
         <motion.div
           className="text-center mt-8"
           initial={{ opacity: 0 }}
@@ -292,7 +291,7 @@ export default function ValuePropositionSection() {
             animate={{ opacity: [0.5, 1, 0.5] }}
             transition={{ duration: 2, repeat: Infinity }}
           >
-            더 이상 고민하지 마세요
+            수천 장 중 베스트컷을 먼저 추려드리면
           </motion.p>
           <motion.p 
             className="text-white font-medium mt-2"
@@ -301,7 +300,7 @@ export default function ValuePropositionSection() {
             viewport={{ once: true }}
             transition={{ delay: 1.4 }}
           >
-            AI가 완벽하게 해결해드립니다
+            그 중에서 원하는 것만 고르시면 됩니다
           </motion.p>
         </motion.div>
       </motion.div>

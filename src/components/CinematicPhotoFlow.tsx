@@ -361,8 +361,6 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
     [photos]
   );
   
-  // 파티클 효과를 위한 상태
-  const [showParticles, setShowParticles] = useState(false);
   
   // Phase에 따라 표시할 사진 결정 (눈속임 최적화)
   const visiblePhotosIndices = useMemo(() => {
@@ -407,25 +405,18 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
       // Phase 결정
       if (value < SCROLL_SECTIONS.SCATTER_CHAOS.start) {
         setPhase(0); // 무한 스크롤
-        setShowParticles(false);
       } else if (value < SCROLL_SECTIONS.AI_ORGANIZE.start) {
         setPhase(1); // 흩어짐
-        setShowParticles(true);
       } else if (value < SCROLL_SECTIONS.GROUP_SIMILAR.start) {
         setPhase(2); // AI 정렬
-        setShowParticles(true);
       } else if (value < SCROLL_SECTIONS.SELECT_BEST.start) {
         setPhase(3); // 그룹화
-        setShowParticles(false);
       } else if (value < SCROLL_SECTIONS.COLLECT_FOLDER.start) {
         setPhase(4); // 선택
-        setShowParticles(false);
       } else if (value < SCROLL_SECTIONS.CREATE_ZIP.start) {
         setPhase(5); // 폴더로 모으기
-        setShowParticles(false);
       } else {
         setPhase(6); // ZIP 생성
-        setShowParticles(false);
       }
     });
     
@@ -438,65 +429,19 @@ export default function CinematicPhotoFlow({ scrollProgress }: CinematicPhotoFlo
     [0, 0.3, 0.7, 0.6, 0.2, 0]
   );
   
-  // 메시지 텍스트
+  // 메시지 텍스트 - phase별로 명확한 구분
   const messages = [
-    { title: "결혼식 사진 1,200장", subtitle: "하나하나 확인하려면 몇 시간이 걸릴까요?" },
-    { title: "너무 많은 사진들", subtitle: "어디서부터 정리해야 할까요?" },
-    { title: "AI가 시작합니다", subtitle: "모든 사진을 분석 중..." },
-    { title: "유사한 사진 그룹화", subtitle: "비슷한 구도와 순간들을 찾아냅니다" },
-    { title: "베스트 컷 선별", subtitle: "각 순간의 최고의 한 장을 선택합니다" },
-    { title: "선별된 사진 수집", subtitle: "특별한 순간들을 하나로 모읍니다" },
-    { title: "완료!", subtitle: "1,200장 → 10장의 베스트 컷" },
+    { title: "결혼식 치르느라 고생하셨죠?", subtitle: "이제 스튜디오로 보낼 사진을 골라야 합니다" },  // phase 0: 무한 스크롤
+    { title: "이 많은 사진을 언제 다...", subtitle: "흐릿한 사진, 눈 감은 사진, 비슷한 구도들..." },  // phase 1: 문제 인식
+    { title: "자동으로 분석합니다", subtitle: "품질과 구도를 빠르게 평가 중" },  // phase 2: 분석 시작
+    { title: "비슷한 사진들 정리", subtitle: "같은 순간을 여러 각도로 찍은 사진들" },  // phase 3: 그룹화
+    { title: "베스트 컷 선별", subtitle: "각 순간의 가장 완벽한 한 장" },  // phase 4: 선택
+    { title: "정리 완료", subtitle: "스튜디오로 보낼 사진이 준비되었습니다" },  // phase 5: 수집
+    { title: "완료!", subtitle: "이제 스튜디오로 보내기만 하면 됩니다" },  // phase 6: 완료
   ];
   
   return (
     <div className="relative w-full h-full overflow-hidden bg-black">
-      {/* AI 파티클 효과 */}
-      {showParticles && (
-        <div className="absolute inset-0 pointer-events-none">
-          {[...Array(20)].map((_, i) => {
-            // Use deterministic values based on index
-            const startX = ((i * 41) % windowWidth);
-            const startY = ((i * 67) % windowHeight);
-            const duration = 3 + (i % 2);
-            const delay = (i % 2) * 0.5;
-            
-            return (
-              <motion.div
-                key={`particle-${i}`}
-                className="absolute w-1 h-1 bg-blue-400 rounded-full"
-                initial={{ 
-                  x: startX,
-                  y: startY,
-                  opacity: 0
-                }}
-                animate={{
-                  x: [
-                    startX,
-                    ((i * 79) % windowWidth),
-                    ((i * 103) % windowWidth),
-                    startX
-                  ],
-                  y: [
-                    startY,
-                    ((i * 89) % windowHeight),
-                    ((i * 113) % windowHeight),
-                    startY
-                  ],
-                  opacity: [0, 0.8, 0.8, 0],
-                  scale: [0, 1.5, 1.5, 0]
-                }}
-                transition={{
-                  duration: duration,
-                  repeat: Infinity,
-                  delay: delay,
-                  ease: "linear"
-                }}
-              />
-            );
-          })}
-        </div>
-      )}
       
       {/* AI 스캔 라인 효과 */}
       {phase === 2 && (

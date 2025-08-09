@@ -129,7 +129,7 @@ export default function CTASection() {
             viewport={{ once: true }}
             transition={{ delay: 0.2 }}
           >
-            더 이상 고민하지 마세요
+스튜디오에 보낼 사진
           </motion.span>
           <br />
           <motion.span 
@@ -139,7 +139,7 @@ export default function CTASection() {
             viewport={{ once: true }}
             transition={{ delay: 0.4, type: "spring", stiffness: 100 }}
           >
-            AI가 완벽하게 해결해드립니다
+            직접 선별해보세요
           </motion.span>
         </motion.h2>
         
@@ -155,51 +155,12 @@ export default function CTASection() {
             animate={{ opacity: [0.7, 1, 0.7] }}
             transition={{ duration: 3, repeat: Infinity }}
           >
-            수천 장의 사진에서 최고의 순간만 골라내는 일,
+자동으로 베스트컷을 추려드리면
           </motion.span>
           <br />
-          더 이상 고민하지 마세요.
+          그 중에서만 고르시면 어떨까요?
         </motion.p>
         
-        {/* Trust indicators */}
-        <motion.div 
-          className="flex justify-center gap-8 mb-8"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.8 }}
-        >
-          <div className="text-center">
-            <motion.div 
-              className="text-2xl font-bold text-white"
-              animate={{ scale: [1, 1.1, 1] }}
-              transition={{ duration: 2, repeat: Infinity }}
-            >
-              100+
-            </motion.div>
-            <div className="text-xs text-gray-400">사전 신청자</div>
-          </div>
-          <div className="text-center">
-            <motion.div 
-              className="text-2xl font-bold text-white"
-              animate={{ scale: [1, 1.1, 1] }}
-              transition={{ duration: 2, repeat: Infinity, delay: 0.5 }}
-            >
-              5분
-            </motion.div>
-            <div className="text-xs text-gray-400">평균 완성 시간</div>
-          </div>
-          <div className="text-center">
-            <motion.div 
-              className="text-2xl font-bold text-white"
-              animate={{ scale: [1, 1.1, 1] }}
-              transition={{ duration: 2, repeat: Infinity, delay: 1 }}
-            >
-              99%
-            </motion.div>
-            <div className="text-xs text-gray-400">만족도</div>
-          </div>
-        </motion.div>
         
         <motion.div 
           className={`${LAYOUT.SPACING.MAX_WIDTH_FORM} mx-auto`}
@@ -211,7 +172,7 @@ export default function CTASection() {
           <WaitlistForm />
         </motion.div>
         
-        {/* Urgency indicator */}
+        {/* Simple info */}
         <motion.div
           className="mt-6 text-center"
           initial={{ opacity: 0 }}
@@ -220,11 +181,9 @@ export default function CTASection() {
           transition={{ delay: 1.2 }}
         >
           <motion.p 
-            className="text-sm text-orange-400"
-            animate={{ opacity: [0.5, 1, 0.5] }}
-            transition={{ duration: 2, repeat: Infinity }}
+            className="text-sm text-gray-400"
           >
-            🔥 선착순 100명 한정 특별 혜택
+            이런 서비스가 필요하신가요? 의견을 들려주세요
           </motion.p>
         </motion.div>
       </motion.div>

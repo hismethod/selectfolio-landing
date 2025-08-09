@@ -67,7 +67,7 @@ export default function WaitlistForm() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
         >
-          등록 완료!
+          관심 등록 완료!
         </motion.h3>
         <motion.p 
           className="text-gray-300"
@@ -75,7 +75,7 @@ export default function WaitlistForm() {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.4 }}
         >
-          출시 소식을 가장 먼저 알려드릴게요.
+          충분한 수요가 확인되면 연락드리겠습니다.
         </motion.p>
         <motion.div
           className="mt-4 flex justify-center gap-2"
