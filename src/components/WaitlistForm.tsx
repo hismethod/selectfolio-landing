@@ -8,6 +8,8 @@ export default function WaitlistForm() {
   const [userType, setUserType] = useState<"B2C" | "B2B" | null>(null);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isEmailFocused, setIsEmailFocused] = useState(false);
+  const [hoveredButton, setHoveredButton] = useState<"B2C" | "B2B" | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,65 +48,176 @@ export default function WaitlistForm() {
   if (status === "success") {
     return (
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-center p-8 bg-white/5 backdrop-blur-sm rounded-2xl border border-white/10"
+        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 200, damping: 20 }}
+        className="text-center p-8 bg-gradient-to-br from-purple-900/20 to-pink-900/20 backdrop-blur-sm rounded-2xl border border-purple-400/30 shadow-2xl shadow-purple-600/20"
       >
-        <div className="text-5xl mb-4">✨</div>
-        <h3 className="text-2xl font-medium mb-2">등록 완료!</h3>
-        <p className="text-gray-400">
+        <motion.div 
+          className="text-5xl mb-4"
+          initial={{ scale: 0 }}
+          animate={{ scale: [0, 1.2, 1] }}
+          transition={{ delay: 0.2, duration: 0.5 }}
+        >
+          ✨
+        </motion.div>
+        <motion.h3 
+          className="text-2xl font-medium mb-2 text-white"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.3 }}
+        >
+          등록 완료!
+        </motion.h3>
+        <motion.p 
+          className="text-gray-300"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.4 }}
+        >
           출시 소식을 가장 먼저 알려드릴게요.
-        </p>
+        </motion.p>
+        <motion.div
+          className="mt-4 flex justify-center gap-2"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.5 }}
+        >
+          {[...Array(3)].map((_, i) => (
+            <motion.div
+              key={`success-dot-${i}`}
+              className="w-2 h-2 bg-purple-400 rounded-full"
+              animate={{ scale: [1, 1.5, 1] }}
+              transition={{ duration: 1, repeat: Infinity, delay: i * 0.2 }}
+            />
+          ))}
+        </motion.div>
       </motion.div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div>
+    <motion.form 
+      onSubmit={handleSubmit} 
+      className="space-y-6 relative"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.5 }}
+    >
+      <motion.div 
+        className="relative"
+        animate={{
+          scale: isEmailFocused ? 1.02 : 1
+        }}
+        transition={{ type: "spring", stiffness: 300 }}
+      >
         <input
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          onFocus={() => setIsEmailFocused(true)}
+          onBlur={() => setIsEmailFocused(false)}
           placeholder="이메일 주소"
           required
-          className="w-full px-6 py-4 bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-white/30 transition-colors"
+          className="w-full px-6 py-4 bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-purple-400/50 transition-all focus:bg-white/10"
         />
-      </div>
+        {isEmailFocused && (
+          <motion.div
+            className="absolute -inset-1 bg-gradient-to-r from-purple-600/20 to-pink-600/20 rounded-xl blur-md -z-10"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          />
+        )}
+      </motion.div>
 
       <div className="space-y-3">
-        <label className="block text-sm text-gray-400 mb-2">고객 유형을 선택해주세요</label>
+        <motion.label 
+          className="block text-sm text-gray-400 mb-2"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.1 }}
+        >
+          고객 유형을 선택해주세요
+        </motion.label>
         <div className="grid grid-cols-2 gap-3">
-          <button
+          <motion.button
             type="button"
             onClick={() => setUserType("B2C")}
-            className={`px-4 py-3 rounded-xl border transition-all ${
+            onHoverStart={() => setHoveredButton("B2C")}
+            onHoverEnd={() => setHoveredButton(null)}
+            className={`relative px-4 py-3 rounded-xl border transition-all overflow-hidden ${
               userType === "B2C"
-                ? "bg-white/10 border-white/30 text-white"
+                ? "bg-gradient-to-r from-purple-600/20 to-pink-600/20 border-purple-400/50 text-white"
                 : "bg-white/5 border-white/10 text-gray-400 hover:border-white/20"
             }`}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
           >
-            신혼부부입니다
-          </button>
-          <button
+            {userType === "B2C" && (
+              <motion.div
+                className="absolute inset-0 bg-gradient-to-r from-purple-600/10 to-pink-600/10"
+                initial={{ x: "-100%" }}
+                animate={{ x: 0 }}
+                transition={{ duration: 0.3 }}
+              />
+            )}
+            <span className="relative flex items-center justify-center gap-2">
+              <motion.span
+                animate={{ rotate: hoveredButton === "B2C" ? [0, -10, 10, 0] : 0 }}
+                transition={{ duration: 0.5 }}
+              >
+                👰
+              </motion.span>
+              신혼부부입니다
+            </span>
+          </motion.button>
+          <motion.button
             type="button"
             onClick={() => setUserType("B2B")}
-            className={`px-4 py-3 rounded-xl border transition-all ${
+            onHoverStart={() => setHoveredButton("B2B")}
+            onHoverEnd={() => setHoveredButton(null)}
+            className={`relative px-4 py-3 rounded-xl border transition-all overflow-hidden ${
               userType === "B2B"
-                ? "bg-white/10 border-white/30 text-white"
+                ? "bg-gradient-to-r from-purple-600/20 to-pink-600/20 border-purple-400/50 text-white"
                 : "bg-white/5 border-white/10 text-gray-400 hover:border-white/20"
             }`}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
           >
-            사진 스튜디오입니다
-          </button>
+            {userType === "B2B" && (
+              <motion.div
+                className="absolute inset-0 bg-gradient-to-r from-purple-600/10 to-pink-600/10"
+                initial={{ x: "-100%" }}
+                animate={{ x: 0 }}
+                transition={{ duration: 0.3 }}
+              />
+            )}
+            <span className="relative flex items-center justify-center gap-2">
+              <motion.span
+                animate={{ rotate: hoveredButton === "B2B" ? [0, -10, 10, 0] : 0 }}
+                transition={{ duration: 0.5 }}
+              >
+                📸
+              </motion.span>
+              사진 스튜디오입니다
+            </span>
+          </motion.button>
         </div>
       </div>
 
-      <button
+      <motion.button
         type="submit"
-        disabled={status === "loading"}
-        className="w-full px-6 py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium rounded-xl transition-all transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+        disabled={status === "loading" || !email || !userType}
+        className="relative w-full px-6 py-4 bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-medium rounded-xl transition-all transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100 overflow-hidden group"
+        whileHover={{ scale: 1.02 }}
+        whileTap={{ scale: 0.98 }}
       >
+        {/* Shimmer effect */}
+        <motion.div
+          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent -translate-x-full group-hover:translate-x-full"
+          transition={{ duration: 0.8 }}
+        />
         {status === "loading" ? (
           <span className="flex items-center justify-center">
             <svg className="animate-spin h-5 w-5 mr-3" viewBox="0 0 24 24">
@@ -114,9 +227,20 @@ export default function WaitlistForm() {
             처리 중...
           </span>
         ) : (
-          "대기 명단 등록하기"
+          <span className="relative flex items-center justify-center gap-2">
+            대기 명단 등록하기
+            {email && userType && (
+              <motion.span
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ type: "spring", stiffness: 200 }}
+              >
+                →
+              </motion.span>
+            )}
+          </span>
         )}
-      </button>
+      </motion.button>
 
       <AnimatePresence>
         {status === "error" && errorMessage && (
@@ -130,6 +254,6 @@ export default function WaitlistForm() {
           </motion.p>
         )}
       </AnimatePresence>
-    </form>
+    </motion.form>
   );
 }
