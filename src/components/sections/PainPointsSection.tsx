@@ -76,7 +76,7 @@ const ReviewCard = ({ text, author, role }: { text: string; author: string; role
           <p className="text-xs text-gray-500">{role}</p>
         </div>
       </div>
-      <blockquote className="mt-3 text-sm text-gray-200">"{text}"</blockquote>
+      <blockquote className="mt-3 text-sm text-gray-200">&ldquo;{text}&rdquo;</blockquote>
     </figure>
   );
 };

@@ -1,19 +1,14 @@
 "use client";
 
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion } from "framer-motion";
 import { useRef, useState, useEffect } from "react";
 import WaitlistForm from "@/components/WaitlistForm";
 import { ANIMATION_DURATIONS } from "@/constants/animation";
-import { LAYOUT, PRICING } from "@/constants/layout";
+import { LAYOUT } from "@/constants/layout";
 
 export default function CTASection() {
   const sectionRef = useRef<HTMLElement>(null);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start end", "end start"]
-  });
   
   // Track mouse for interactive background
   useEffect(() => {

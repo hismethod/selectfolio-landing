@@ -1,8 +1,7 @@
 "use client";
 
 import { motion, MotionValue, useTransform, AnimatePresence } from "framer-motion";
-import { useMemo, useEffect, useState, useRef, memo } from "react";
-import Image from "next/image";
+import { useMemo, useEffect, useState, memo } from "react";
 
 interface CinematicPhotoFlowProps {
   scrollProgress: MotionValue<number>;
@@ -90,7 +89,14 @@ const PhotoCard = memo(({
   selectedPhotos,
   isVisible
 }: {
-  photo: any;
+  photo: {
+    gradient: string;
+    scene: string;
+    groupId: number;
+    indexInGroup: number;
+    isSelected: boolean;
+    quality: number;
+  };
   index: number;
   phase: number;
   scrollValue: number;
@@ -272,7 +278,7 @@ const PhotoCard = memo(({
 PhotoCard.displayName = 'PhotoCard';
 
 // PhotoCard의 props 비교 함수 - 불필요한 리렌더링 방지
-const areEqual = (prevProps: any, nextProps: any) => {
+const areEqual = (prevProps: Parameters<typeof PhotoCard>[0], nextProps: Parameters<typeof PhotoCard>[0]) => {
   // phase가 변하면 리렌더링
   if (prevProps.phase !== nextProps.phase) return false;
   

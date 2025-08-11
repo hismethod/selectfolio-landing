@@ -267,12 +267,15 @@ export default function ValuePropositionSection() {
           {/* Savings badge */}
           <motion.div
             className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-green-500 to-emerald-500 text-white px-4 py-1 rounded-full text-sm font-bold shadow-lg"
-            initial={{ y: -20, opacity: 0 }}
+            initial={{ y: -20, opacity: 0, rotate: 0 }}
             whileInView={{ y: 0, opacity: 1 }}
             viewport={{ once: true }}
-            transition={{ delay: 1, type: "spring", stiffness: 200 }}
             animate={{ rotate: [-2, 2, -2] }}
-            transition={{ duration: 2, repeat: Infinity }}
+            transition={{ 
+              y: { delay: 1, type: "spring", stiffness: 200 },
+              opacity: { delay: 1, type: "spring", stiffness: 200 },
+              rotate: { duration: 2, repeat: Infinity, delay: 1 }
+            }}
           >
             90% 절약!
           </motion.div>
